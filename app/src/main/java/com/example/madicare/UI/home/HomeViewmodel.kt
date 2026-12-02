@@ -60,8 +60,24 @@ class HomeViewModel @Inject constructor(
 
         val weekDays = generateWeekDays(selectedDate)
 
+        val dayAbbrFormat = SimpleDateFormat("EEE", Locale.getDefault())
+        val selectedDayAbbr = dayAbbrFormat.format(selectedDate)
+
+        val filteredMedicines = allDbMedicines.filter { item ->
+            val howOften = item.howOften
+            val selectedDays = item.selectedDays
+            when {
+                howOften.contains("Every day", ignoreCase = true) || howOften.isBlank() -> true
+                selectedDays.isBlank() -> true
+                else -> {
+                    val daysList = selectedDays.split(",").map { it.trim() }
+                    daysList.any { it.equals(selectedDayAbbr, ignoreCase = true) }
+                }
+            }
+        }
+
         var foundNext = false
-        val mappedSchedule = allDbMedicines.map { item ->
+        val mappedSchedule = filteredMedicines.map { item ->
             val status = when {
                 item.isTaken -> MedicineStatus.TAKEN
                 !foundNext -> {
@@ -81,11 +97,11 @@ class HomeViewModel @Inject constructor(
             )
         }
 
-        val takenCount = allDbMedicines.count { it.isTaken }
-        val totalCount = allDbMedicines.size
+        val takenCount = filteredMedicines.count { it.isTaken }
+        val totalCount = filteredMedicines.size
 
-        val nextMedicineTime = allDbMedicines.firstOrNull { !it.isTaken }?.time
-            ?: if (allDbMedicines.isNotEmpty()) "All Taken" else "None"
+        val nextMedicineTime = filteredMedicines.firstOrNull { !it.isTaken }?.time
+            ?: if (filteredMedicines.isNotEmpty()) "All Taken" else "None"
 
         _uiState.update {
             it.copy(

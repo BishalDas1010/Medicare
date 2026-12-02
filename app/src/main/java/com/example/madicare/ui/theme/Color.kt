@@ -2,12 +2,21 @@ package com.example.madicare.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary App Brand Colors
-val PrimaryGreen = Color(0xFF10B981)
-val PrimaryGreenDark = Color(0xFF00875A)
-val PrimaryGreenLight = Color(0xFF34A853)
-val LightGreenBg = Color(0xFFECFDF5)
-val LightGreenSoft = Color(0xFFE6F6EF)
+// Home Page / App UI Color Scheme (Teal / Mist / Amber)
+val HomeMist = Color(0xFFF3F7F6)
+val HomeTint = Color(0xFFDDEBEC)
+val HomeTintDeep = Color(0xFFC3DCDF)
+val HomeDeep = Color(0xFF12383C)
+val HomeTeal = Color(0xFF2F8F94)
+val HomeAmber = Color(0xFFF0A24B)
+val HomeAmberText = Color(0xFF8A4F08)
+
+// Mapped Brand Colors (adopting Home page color scheme app-wide)
+val PrimaryGreen = HomeDeep
+val PrimaryGreenDark = Color(0xFF0C2528)
+val PrimaryGreenLight = HomeTeal
+val LightGreenBg = HomeTint
+val LightGreenSoft = Color(0xFFEAF1F1)
 
 // Text Colors
 val TextMain = Color(0xFF111827)
@@ -16,29 +25,29 @@ val TextSub = Color(0xFF6B7280)
 val TextGray = Color(0xFF8E8E93)
 
 // Background & Card Colors
-val ScreenBg = Color(0xFFF8FAFC)
+val ScreenBg = HomeMist
 val CardBg = Color.White
-val BackgroundGray = Color(0xFFF9F9FB)
-val FieldBgColor = Color(0xFFF8F8F8)
-val LightGrayBg = Color(0xFFF5F6F8)
-val GrayUpcomingBg = Color(0xFFF3F4F6)
-val GrayUpcomingIconBg = Color(0xFFE5E7EB)
-val BorderColor = Color(0xFFE5E7EB)
+val BackgroundGray = Color(0xFFF3F7F6)
+val FieldBgColor = Color(0xFFFAFCFC)
+val LightGrayBg = Color(0xFFEEF4F4)
+val GrayUpcomingBg = Color(0xFFF3F7F6)
+val GrayUpcomingIconBg = Color(0xFFDDEBEC)
+val BorderColor = HomeTintDeep
 
 // Status & Alert Colors
 val DangerRed = Color(0xFFD32F2F)
 val RedSoft = Color(0xFFFDECEC)
-val WarningAmber = Color(0xFFF59E0B)
+val WarningAmber = HomeAmber
 
 // Chip & Progress Colors
-val ProgressGreen = Color(0xFF34A853)
-val ProgressBg = Color(0xFFF3F4F6)
-val ChipSelectedBg = Color(0xFF10B981)
-val ChipUnselectedBg = Color(0xFFF5F6F8)
+val ProgressGreen = HomeTeal
+val ProgressBg = Color(0xFFEEF4F4)
+val ChipSelectedBg = HomeDeep
+val ChipUnselectedBg = Color(0xFFEEF4F4)
 
 // Alarm & Gradient Colors
-val ActiveTop = Color(0xFF14B8A6)
-val ActiveBottom = Color(0xFF0F5F5A)
+val ActiveTop = HomeTeal
+val ActiveBottom = HomeDeep
 val SuccessTop = Color(0xFF34D399)
 val SuccessBottom = Color(0xFF047857)
 val AlertTop = Color(0xFFFF8A65)

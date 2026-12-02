@@ -1,48 +1,187 @@
 package com.example.madicare.UI.home
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-// FIXED: Changed from androidx.hilt.lifecycle to androidx.hilt.navigation
 import androidx.hilt.navigation.compose.hiltViewModel
-
-// YOUR NEW IMPORTS
 import com.example.madicare.Data.DayModel
 import com.example.madicare.Data.HomeUiState
 import com.example.madicare.Data.Medicine
 import com.example.madicare.Ennum.MedicineStatus
 import com.example.madicare.R
 import com.example.madicare.ui.theme.*
+import java.util.Calendar
 import java.util.Date
 
-// WHAT: The main entry point that connects Hilt to the UI
+// ==========================================
+// LOOK: soft mist background, pale blue-teal tints,
+// one deep teal for weight, one warm amber for "now".
+// ==========================================
+private val HmMist = HomeMist
+private val HmTint = HomeTint
+private val HmTintDeep = HomeTintDeep
+private val HmDeep = HomeDeep
+private val HmTeal = HomeTeal
+private val HmAmber = HomeAmber
+private val HmAmberText = HomeAmberText
+private val HmSoft = HmDeep.copy(alpha = 0.58f)
+
+// ==========================================
+// SMALL HELPERS
+// ==========================================
+
+/** Springy press feedback: shrinks slightly while held, then pops back. */
+private fun Modifier.bounceClick(onClick: () -> Unit): Modifier = composed {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+        label = "press"
+    )
+    this
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .clickable(interactionSource = source, indication = null, onClick = onClick)
+}
+
+private fun greeting(): String {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when {
+        hour < 12 -> "Good morning"
+        hour < 17 -> "Good afternoon"
+        else -> "Good evening"
+    }
+}
+
+/** Fades and slides content in, delayed by [index] so items arrive one after another. */
+@Composable
+private fun Staggered(index: Int, content: @Composable () -> Unit) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(420, delayMillis = index * 70)) +
+                slideInVertically(tween(420, delayMillis = index * 70)) { it / 4 }
+    ) { content() }
+}
+
+/** Two capsules that bob and tilt gently, drawn with Canvas (no image assets needed). */
+@Composable
+private fun FloatingPills(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "float")
+    val bob by transition.animateFloat(
+        initialValue = -7f, targetValue = 7f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "bob"
+    )
+    val tilt by transition.animateFloat(
+        initialValue = -8f, targetValue = 8f,
+        animationSpec = infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "tilt"
+    )
+
+    Canvas(modifier) {
+        fun capsule(center: Offset, w: Float, h: Float, deg: Float, left: Color, right: Color) {
+            rotate(deg, pivot = center) {
+                val topLeft = Offset(center.x - w / 2f, center.y - h / 2f)
+                val radius = CornerRadius(h / 2f)
+                drawRoundRect(left, topLeft, Size(w, h), radius)
+                clipRect(left = center.x) {
+                    drawRoundRect(right, topLeft, Size(w, h), radius)
+                }
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.4f),
+                    topLeft = Offset(topLeft.x + h * 0.25f, topLeft.y + h * 0.16f),
+                    size = Size(w * 0.46f, h * 0.13f),
+                    cornerRadius = CornerRadius(h * 0.065f)
+                )
+            }
+        }
+        capsule(
+            center = Offset(size.width * 0.58f, size.height * 0.32f + bob),
+            w = size.width * 0.62f, h = size.width * 0.27f,
+            deg = -28f + tilt,
+            left = Color(0xFFF6F2EA), right = HmAmber
+        )
+        capsule(
+            center = Offset(size.width * 0.42f, size.height * 0.74f - bob),
+            w = size.width * 0.5f, h = size.width * 0.22f,
+            deg = 24f - tilt,
+            left = HmTint, right = Color(0xFF6FB3B8)
+        )
+    }
+}
+
+// ==========================================
+// ENTRY POINT (unchanged)
+// ==========================================
 @Composable
 fun MedicineAppScreen(
     viewModel: HomeViewModel = hiltViewModel(),
@@ -71,423 +210,536 @@ fun HomeScreenContent(
     onsetting: () -> Unit = {}
 ) {
     if (uiState.isLoading) {
-        Box(
-            modifier = Modifier.fillMaxSize().background(ScreenBg),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = PrimaryGreen)
+        Box(Modifier.fillMaxSize().background(HmMist), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = HmDeep)
         }
-    } else {
-        Box(modifier = Modifier.fillMaxSize().background(ScreenBg)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
-            ) {
-                TopBar(onsetting = onsetting)
-                Spacer(modifier = Modifier.height(24.dp))
+        return
+    }
 
-                DateHeader(dateString = uiState.dateString, isToday = uiState.isToday)
-                Spacer(modifier = Modifier.height(16.dp))
-                ProgressCard(
-                    taken = uiState.medicinesTaken,
-                    total = uiState.totalMedicines,
-                    progressFraction = uiState.progressFraction,
-                    nextTime = uiState.nextTime
-                )
+    Box(Modifier.fillMaxSize().background(HmMist)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 130.dp)
+        ) {
+            TopBar(onsetting = onsetting)
 
-                Spacer(modifier = Modifier.height(24.dp))
-                WeekCalendar(
-                    weekDays = uiState.weekDays,
-                    onDayClick = { day -> onDateSelected(day.date) }
-                )
+            Spacer(Modifier.height(24.dp))
+            TitleBlock(uiState.dateString, uiState.isToday)
 
-                Spacer(modifier = Modifier.height(28.dp))
+            Spacer(Modifier.height(18.dp))
+            WeekCalendar(uiState.weekDays) { day -> onDateSelected(day.date) }
 
-                ScheduleHeader(total = uiState.totalMedicines)
-                Spacer(modifier = Modifier.height(16.dp))
+            Spacer(Modifier.height(22.dp))
+            HeroCard(
+                taken = uiState.medicinesTaken,
+                total = uiState.totalMedicines,
+                nextTime = uiState.nextTime
+            )
 
-                if (uiState.schedule.isEmpty()) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CardBg),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp).fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
+            Spacer(Modifier.height(30.dp))
+            ScheduleHeader(uiState.totalMedicines, uiState.isToday)
+            Spacer(Modifier.height(14.dp))
 
-                            Icon(Icons.Outlined.Medication, contentDescription = null, tint = TextSub, modifier = Modifier.size(48.dp))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("No medicines scheduled yet", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
-                            Text("Tap '+ Schedule' to add your first medicine.", fontSize = 13.sp, color = TextSub)
+            if (uiState.schedule.isEmpty()) {
+                EmptyState()
+            } else {
+                uiState.schedule.forEachIndexed { index, medicine ->
+                    key(medicine.id) {
+                        Staggered(index) {
+                            ScheduleItem(
+                                medicine = medicine,
+                                onMarkAsTaken = onMarkAsTaken,
+                                onItemClick = { onItemClick(medicine.id) }
+                            )
                         }
                     }
-                } else {
-                    uiState.schedule.forEach { medicine ->
-                        ScheduleItem(medicine = medicine, onMarkAsTaken = onMarkAsTaken, onItemClick = { onItemClick(medicine.id) })
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                    Spacer(Modifier.height(12.dp))
                 }
-
-                // Extra space for FAB
-                Spacer(modifier = Modifier.height(80.dp))
             }
+        }
 
-            // Floating Action Button
-            ExtendedFloatingActionButton(
-                onClick = onScheduleClick,
-                containerColor = PrimaryGreen,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(30.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(24.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Schedule", modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Schedule", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        // Soft fade so rows don't collide with the button
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(Brush.verticalGradient(listOf(HmMist.copy(alpha = 0f), HmMist)))
+        )
+
+        ScheduleBar(
+            onClick = onScheduleClick,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 20.dp)
+        )
+    }
+}
+
+// ==========================================
+// TOP BAR
+// ==========================================
+@Composable
+fun TopBar(onsetting: () -> Unit = {}) {
+    val hello = remember { greeting() }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(R.drawable.applogo),
+                contentDescription = "Madicare",
+                modifier = Modifier.size(46.dp).clip(CircleShape)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(hello, fontSize = 12.sp, color = HmSoft)
+                Text("Madicare", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = HmDeep)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CircleButton(onClick = {}, badge = true) {
+                Icon(Icons.Outlined.Notifications, "Notifications", tint = HmDeep, modifier = Modifier.size(22.dp))
+            }
+            CircleButton(onClick = onsetting) {
+                Icon(Icons.Outlined.Settings, "Settings", tint = HmDeep, modifier = Modifier.size(22.dp))
             }
         }
     }
 }
 
-// ==========================================
-// SUB-COMPONENTS
-// ==========================================
-
 @Composable
-fun TopBar(
-    onsetting:()->Unit={}
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+private fun CircleButton(onClick: () -> Unit, badge: Boolean = false, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .size(46.dp)
+            .bounceClick(onClick)
+            .shadow(
+                6.dp, CircleShape,
+                ambientColor = HmDeep.copy(alpha = 0.12f), spotColor = HmDeep.copy(alpha = 0.2f)
+            )
+            .clip(CircleShape)
+            .background(Color.White),
+        contentAlignment = Alignment.Center
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        content()
+        if (badge) {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(Color.Transparent),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.applogo),
-                    contentDescription = "App Icon",
-                    modifier = Modifier.size(48.dp).fillMaxSize()
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(text = "Medicare", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                Text(text = "Medication & Health Tracker", fontSize = 12.sp, color = TextSub)
-            }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(contentAlignment = Alignment.TopEnd) {
-                Icon(Icons.Outlined.Notifications,
-                    contentDescription = "Notifications", tint = TextMain,
-                    modifier = Modifier.size(28.dp))
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Color.Red)
-                        .border(1.dp, ScreenBg, CircleShape)
-                )
-            }
-
-            IconButton(
-                onClick = {
-                    // Handle settting click
-                    onsetting()
-                },
-                modifier = Modifier.padding(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = "Settings",
-                    tint = TextMain,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun DateHeader(dateString: String, isToday: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = dateString, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(Icons.Outlined.CalendarToday, contentDescription = "Calendar", tint = PrimaryGreen, modifier = Modifier.size(20.dp))
-        }
-
-        if (isToday) {
-            Surface(
-                color = LightGreenBg,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    text = "Today",
-                    color = PrimaryGreen,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun WeekCalendar(
-    weekDays: List<DayModel>,
-    onDayClick: (DayModel) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        weekDays.forEach { day ->
-            val bgColor = if (day.isSelected) PrimaryGreen else CardBg
-            val textColor = if (day.isSelected) Color.White else TextMain
-            val subTextColor = if (day.isSelected) Color.White.copy(alpha = 0.8f) else TextSub
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 2.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(bgColor)
-                    .clickable { onDayClick(day) }
-                    .padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(text = day.dayName, fontSize = 12.sp, color = subTextColor)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = day.dayNumber, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
-            }
-        }
-    }
-}
-
-@Composable
-fun ProgressCard(taken: Int, total: Int, progressFraction: Float, nextTime: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = CardBg),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Circular Progress
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(70.dp)) {
-                Canvas(modifier = Modifier.size(70.dp)) {
-                    val strokeWidth = 8.dp.toPx()
-                    drawArc(
-                        color = LightGreenBg,
-                        startAngle = -90f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidth)
-                    )
-                    drawArc(
-                        color = PrimaryGreen,
-                        startAngle = -90f,
-                        sweepAngle = 360f * progressFraction,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                }
-                Icon(Icons.Outlined.Medication, contentDescription = "Pill", tint = PrimaryGreen, modifier = Modifier.size(28.dp))
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Text Info
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = "$taken of $total", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                Text(text = "Medications taken", fontSize = 14.sp, color = TextSub)
-            }
-
-            // Divider
-            Box(modifier = Modifier.width(1.dp).height(50.dp).background(BorderColor))
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Next Time Info
-            Column {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(LightGreenBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.CalendarToday, contentDescription = "Calendar", tint = PrimaryGreen, modifier = Modifier.size(20.dp))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Next at", fontSize = 12.sp, color = TextSub)
-                Text(text = nextTime, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            }
-        }
-    }
-}
-
-@Composable
-fun ScheduleHeader(total: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = "Today's Schedule", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextMain)
-        Surface(color = LightGreenBg, shape = RoundedCornerShape(16.dp)) {
-            Text(
-                text = "$total medications",
-                color = PrimaryGreen,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(11.dp)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(HmAmber)
+                    .border(1.5.dp, Color.White, CircleShape)
             )
         }
     }
 }
 
+// ==========================================
+// TITLE
+// ==========================================
+@Composable
+private fun TitleBlock(dateString: String, isToday: Boolean) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Your schedule",
+                fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
+                color = HmDeep
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(dateString, fontSize = 14.sp, color = HmSoft)
+        }
+        if (isToday) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(HmDeep)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(HmAmber))
+                Spacer(Modifier.width(7.dp))
+                Text("Today", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+        }
+    }
+}
+
+// ==========================================
+// WEEK STRIP: tall pills; the chosen day springs taller
+// ==========================================
+@Composable
+fun WeekCalendar(weekDays: List<DayModel>, onDayClick: (DayModel) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        weekDays.forEach { day ->
+            val selected = day.isSelected
+            val height by animateDpAsState(
+                targetValue = if (selected) 98.dp else 80.dp,
+                animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
+                label = "dayHeight"
+            )
+            val bg by animateColorAsState(
+                if (selected) HmDeep else Color.White, tween(250), label = "dayBg"
+            )
+            val shape = RoundedCornerShape(50)
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(height)
+                    .bounceClick { onDayClick(day) }
+                    .clip(shape)
+                    .background(bg)
+                    .then(if (selected) Modifier else Modifier.border(1.dp, HmTintDeep, shape)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    day.dayName, fontSize = 11.sp, maxLines = 1,
+                    color = if (selected) Color.White.copy(alpha = 0.7f) else HmSoft
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    day.dayNumber, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                    color = if (selected) Color.White else HmDeep
+                )
+                if (selected) {
+                    Spacer(Modifier.height(7.dp))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(HmAmber))
+                }
+            }
+        }
+    }
+}
+
+// ==========================================
+// HERO: progress, with capsules that fill one by one
+// ==========================================
+@Composable
+private fun HeroCard(taken: Int, total: Int, nextTime: String) {
+    val animatedTaken by animateIntAsState(taken, tween(900), label = "taken")
+    val hasNext = nextTime.isNotBlank() && !nextTime.equals("None", ignoreCase = true)
+    val allDone = total > 0 && taken >= total
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomEnd = 36.dp, bottomStart = 12.dp))
+            .background(HmDeep)
+    ) {
+        FloatingPills(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 10.dp, end = 6.dp)
+                .size(width = 130.dp, height = 120.dp)
+        )
+
+        Column(Modifier.padding(22.dp)) {
+            Text("Taken today", fontSize = 13.sp, color = Color.White.copy(alpha = 0.65f))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "$animatedTaken",
+                    fontSize = 64.sp, lineHeight = 64.sp, fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+                Text(
+                    " / $total",
+                    fontSize = 24.sp, fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+
+            if (total > 0) {
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(total) { i ->
+                        val color by animateColorAsState(
+                            targetValue = if (i < taken) HmAmber else Color.White.copy(alpha = 0.16f),
+                            animationSpec = tween(450, delayMillis = i * 90),
+                            label = "capsule"
+                        )
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(color)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            if (allDone) {
+                Text("All done for today. Nice work.", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            } else if (hasNext) {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .padding(start = 10.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Schedule, null, tint = HmAmber, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("Next at $nextTime", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+// ==========================================
+// SCHEDULE
+// ==========================================
+@Composable
+fun ScheduleHeader(total: Int, isToday: Boolean = true) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            if (isToday) "Today's medicines" else "Medicines",
+            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = HmDeep
+        )
+        Text(
+            if (total == 1) "1 dose" else "$total doses",
+            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = HmDeep,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(HmTint)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+    }
+}
+
+/**
+ * Tap a row to open it. The "next" dose starts open and floats on a soft shadow;
+ * taken doses are struck through and fade back.
+ */
 @Composable
 fun ScheduleItem(
     medicine: Medicine,
     onMarkAsTaken: (String) -> Unit = {},
     onItemClick: (String) -> Unit = {}
 ) {
-    val bgColor = when (medicine.status) {
-        MedicineStatus.TAKEN -> LightGreenBg
-        MedicineStatus.NEXT -> CardBg
-        MedicineStatus.UPCOMING -> GrayUpcomingBg
-    }
-    val borderColor = if (medicine.status == MedicineStatus.NEXT) PrimaryGreen else Color.Transparent
-    val iconTint = when (medicine.status) {
-        MedicineStatus.TAKEN -> PrimaryGreen
-        MedicineStatus.NEXT -> PrimaryGreen
-        MedicineStatus.UPCOMING -> TextSub
-    }
-    val iconBg = when (medicine.status) {
-        MedicineStatus.TAKEN -> PrimaryGreen.copy(alpha = 0.2f)
-        MedicineStatus.NEXT -> LightGreenBg
-        MedicineStatus.UPCOMING -> GrayUpcomingIconBg
-    }
-    val icon = when (medicine.status) {
-        MedicineStatus.TAKEN -> Icons.Filled.Check
-        MedicineStatus.NEXT -> Icons.Outlined.Notifications
-        MedicineStatus.UPCOMING -> Icons.Outlined.Schedule
+    val status = medicine.status
+    val next = status == MedicineStatus.NEXT
+    val taken = status == MedicineStatus.TAKEN
+    var expanded by remember(medicine.id, status) { mutableStateOf(next) }
+    val shape = RoundedCornerShape(28.dp)
+
+    val container = when (status) {
+        MedicineStatus.TAKEN -> HmTint.copy(alpha = 0.55f)
+        MedicineStatus.NEXT -> Color.White
+        MedicineStatus.UPCOMING -> HmTint
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = bgColor),
-        shape = RoundedCornerShape(20.dp),
-        border = if (medicine.status == MedicineStatus.NEXT) BorderStroke(1.5.dp, borderColor) else null,
-        modifier = Modifier.fillMaxWidth().clickable { onItemClick(medicine.id) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .bounceClick { expanded = !expanded }
+            .then(
+                if (next) Modifier.shadow(
+                    16.dp, shape,
+                    ambientColor = HmDeep.copy(alpha = 0.14f), spotColor = HmDeep.copy(alpha = 0.26f)
+                ) else Modifier
+            )
+            .clip(shape)
+            .background(container)
+            .then(if (next) Modifier.border(2.dp, HmAmber, shape) else Modifier)
+            .animateContentSize(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow))
+            .padding(16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Header Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(24.dp).clip(CircleShape).background(iconBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = medicine.time, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                }
-
-                // Status Badge
-                when (medicine.status) {
-                    MedicineStatus.TAKEN -> {
-                        Surface(color = Color.White.copy(alpha = 0.5f), shape = RoundedCornerShape(12.dp)) {
-                            Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Check, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Taken", color = PrimaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                    MedicineStatus.NEXT -> {
-                        Surface(color = LightGreenBg, shape = RoundedCornerShape(12.dp)) {
-                            Text("Next", color = PrimaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                        }
-                    }
-                    MedicineStatus.UPCOMING -> {
-                        Text("Upcoming", color = TextSub, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(end = 8.dp))
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Body Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(iconBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = medicine.bottleDrawable),
-                            contentDescription = "Pill Bottle",
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(text = medicine.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                        Text(text = medicine.dosage, fontSize = 13.sp, color = TextSub)
-                    }
-                }
-                Icon(Icons.Default.MoreVert, contentDescription = "More", tint = TextSub)
-            }
-
-            // Action Button for NEXT status
-            if (medicine.status == MedicineStatus.NEXT) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = { onMarkAsTaken(medicine.id) },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(44.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(58.dp)) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(if (next) HmTint else Color.White.copy(alpha = 0.85f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Mark as Taken", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Image(
+                        painter = painterResource(id = medicine.bottleDrawable),
+                        contentDescription = "Pill bottle",
+                        modifier = Modifier.size(38.dp).graphicsLayer { alpha = if (taken) 0.55f else 1f }
+                    )
+                }
+                if (taken) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(HmTeal)
+                            .border(2.dp, HmMist, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    medicine.name,
+                    fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                    color = if (taken) HmDeep.copy(alpha = 0.5f) else HmDeep,
+                    textDecoration = if (taken) TextDecoration.LineThrough else null
+                )
+                Text(medicine.dosage, fontSize = 13.sp, color = HmSoft)
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(medicine.time, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (status == MedicineStatus.UPCOMING) HmSoft else HmDeep)
+                Spacer(Modifier.height(4.dp))
+                when (status) {
+                    MedicineStatus.NEXT -> Text(
+                        "Next", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HmAmberText,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(HmAmber.copy(alpha = 0.25f))
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    )
+                    MedicineStatus.TAKEN -> Text("Taken", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = HmTeal)
+                    MedicineStatus.UPCOMING -> Text("Upcoming", fontSize = 12.sp, color = HmSoft)
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(tween(220)) + expandVertically(),
+            exit = fadeOut(tween(120)) + shrinkVertically()
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (next) {
+                    MarkTakenButton(Modifier.weight(1.4f)) { onMarkAsTaken(medicine.id) }
+                }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .bounceClick { onItemClick(medicine.id) }
+                        .clip(RoundedCornerShape(50))
+                        .border(1.5.dp, HmTintDeep, RoundedCornerShape(50)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Details", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = HmDeep)
                 }
             }
         }
     }
 }
 
+@Composable
+private fun MarkTakenButton(modifier: Modifier, onClick: () -> Unit) {
+    var done by remember { mutableStateOf(false) }
+    val bg by animateColorAsState(if (done) HmTeal else HmDeep, tween(300), label = "markBg")
+
+    Row(
+        modifier
+            .height(50.dp)
+            .bounceClick { if (!done) { done = true; onClick() } }
+            .clip(RoundedCornerShape(50))
+            .background(bg),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AnimatedVisibility(visible = done, enter = scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn()) {
+            Row {
+                Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+        }
+        Text(
+            if (done) "Taken" else "Mark as taken",
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White
+        )
+    }
+}
+
+// ==========================================
+// EMPTY STATE
+// ==========================================
+@Composable
+private fun EmptyState() {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomEnd = 36.dp, bottomStart = 12.dp))
+            .background(HmTint)
+            .padding(horizontal = 24.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        FloatingPills(Modifier.size(width = 150.dp, height = 130.dp))
+        Spacer(Modifier.height(10.dp))
+        Text("Nothing scheduled yet", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = HmDeep, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Tap Schedule below to add your first medicine.",
+            fontSize = 14.sp, color = HmSoft, textAlign = TextAlign.Center
+        )
+    }
+}
+
+// ==========================================
+// FLOATING BOTTOM BUTTON
+// ==========================================
+@Composable
+private fun ScheduleBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .bounceClick(onClick)
+            .shadow(
+                18.dp, RoundedCornerShape(50),
+                ambientColor = HmDeep.copy(alpha = 0.2f), spotColor = HmDeep.copy(alpha = 0.35f)
+            )
+            .clip(RoundedCornerShape(50))
+            .background(HmDeep)
+            .padding(start = 6.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(42.dp).clip(CircleShape).background(HmAmber),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Add, "Schedule", tint = HmDeep, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text("Schedule", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+    }
+}
+
+// ==========================================
+// PREVIEWS
+// ==========================================
 @Preview(showBackground = true, device = "id:pixel_5", name = "Home Screen - Loaded")
 @Composable
 fun PreviewMedicineAppScreen() {

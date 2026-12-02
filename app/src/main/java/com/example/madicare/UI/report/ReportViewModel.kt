@@ -20,7 +20,7 @@ class ReportViewModel @Inject constructor(
     private val _selectedPeriod = MutableStateFlow(ReportPeriod.WEEK)
     val selectedPeriod: StateFlow<ReportPeriod> = _selectedPeriod.asStateFlow()
 
-    private val _reportData = MutableStateFlow(sampleReportData(ReportPeriod.WEEK))
+    private val _reportData = MutableStateFlow(calculateReportData(emptyList(), ReportPeriod.WEEK))
     val reportData: StateFlow<ReportData> = _reportData.asStateFlow()
 
     init {
@@ -41,20 +41,6 @@ class ReportViewModel @Inject constructor(
         medicines: List<medicine_details>,
         period: ReportPeriod
     ): ReportData {
-        if (medicines.isEmpty()) {
-            return sampleReportData(period)
-        }
-
-        val totalMeds = medicines.size
-        val takenMeds = medicines.count { it.isTaken }
-        val missedMeds = totalMeds - takenMeds
-
-        val multiplier = when (period) {
-            ReportPeriod.WEEK -> 7
-            ReportPeriod.MONTH -> 30
-            ReportPeriod.YEAR -> 365
-        }
-
         val periodLabel = when (period) {
             ReportPeriod.WEEK -> "This week"
             ReportPeriod.MONTH -> "This month"
@@ -71,6 +57,33 @@ class ReportViewModel @Inject constructor(
             ReportPeriod.WEEK -> listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
             ReportPeriod.MONTH -> listOf("W1", "W2", "W3", "W4")
             ReportPeriod.YEAR -> listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+        }
+
+        if (medicines.isEmpty()) {
+            return ReportData(
+                adherence = 0,
+                trend = 0,
+                compareLabel = compareLabel,
+                periodLabel = periodLabel,
+                labels = labels,
+                points = List(labels.size) { 0f },
+                taken = 0,
+                missed = 0,
+                streak = 0,
+                bestStreak = 0,
+                medicines = emptyList(),
+                insight = "No active medication logs recorded yet. Start adding medicines to see real-time health reports."
+            )
+        }
+
+        val totalMeds = medicines.size
+        val takenMeds = medicines.count { it.isTaken }
+        val missedMeds = totalMeds - takenMeds
+
+        val multiplier = when (period) {
+            ReportPeriod.WEEK -> 7
+            ReportPeriod.MONTH -> 30
+            ReportPeriod.YEAR -> 365
         }
 
         val overallPercent = if (totalMeds > 0) ((takenMeds * 100f) / totalMeds).toInt() else 0

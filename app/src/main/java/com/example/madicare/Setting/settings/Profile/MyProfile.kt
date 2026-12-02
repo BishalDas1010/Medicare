@@ -7,11 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Person
@@ -30,6 +37,8 @@ import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,180 +54,180 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.madicare.R
 
-@Preview(showSystemUi = true)
 @Composable
-fun Myprofile() {
+fun MyProfile() {
     // Colors matching the design
     val primaryGreen = Color(0xFF267A5B)
     val textColor = Color(0xFF1E1E1E)
     val subTextColor = Color(0xFF757575)
     val bgColor = Color(0xFFF8F9FA)
-    val itemBgColor = Color.White
-    val itemBorderColor = Color(0xFFEFEFEF)
     val crownColor = Color(0xFFF5A623)
     val logoutBgColor = Color(0xFFFFF0F0)
     val logoutTextColor = Color(0xFFDE3730)
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = bgColor
-    ) { innerPadding ->
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Top App Bar
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+    MaterialTheme {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = bgColor
+        ) { innerPadding ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = textColor,
+                // Top App Bar
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .size(24.dp)
-                        .clickable { /* Handle back */ }
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "My Profile",
-                    style = TextStyle(
-                        color = textColor,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.SansSerif
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Profile Image Section
-            Box(
-                modifier = Modifier.size(140.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                // Image container with light green background (matching the illustration)
-                Box(
-                    modifier = Modifier
-                        .size(130.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE8F5E9)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.google), // Replace with your image
-                        contentDescription = "Profile Picture",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-
-                // Camera Icon Overlay
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = 4.dp, end = 4.dp)
-                        .size(42.dp)
-                        .shadow(elevation = 3.dp, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .clickable { /* Handle camera */ },
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CameraAlt,
-                        contentDescription = "Change profile picture",
-                        tint = primaryGreen,
-                        modifier = Modifier.size(22.dp)
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = textColor,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clickable { /* Handle back */ }
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = "My Profile",
+                        style = TextStyle(
+                            color = textColor,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.SansSerif
+                        )
                     )
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // Name and Email
-            Text(
-                text = "Bishal Das",
-                style = TextStyle(
-                    color = textColor,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
-                )
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "bishal@example.com",
-                style = TextStyle(
-                    color = subTextColor,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal
-                )
-            )
+                // Profile Image Section
+                Box(
+                    modifier = Modifier.size(140.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Image container with light green background (matching the illustration)
+                    Box(
+                        modifier = Modifier
+                            .size(130.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE8F5E9)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.google), // Replace with your image
+                            contentDescription = "Profile Picture",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                    // Camera Icon Overlay
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(bottom = 4.dp, end = 4.dp)
+                            .size(42.dp)
+                            .shadow(elevation = 3.dp, shape = CircleShape)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable { /* Handle camera */ },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = "Change profile picture",
+                            tint = primaryGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
 
-            // Menu Items
-            ProfileMenuItem(
-                icon = Icons.Outlined.Person,
-                title = "Personal Information",
-                iconTint = primaryGreen
-            )
-            ProfileMenuItem(
-                icon = Icons.Outlined.FavoriteBorder,
-                title = "Health Profile",
-                iconTint = primaryGreen
-            )
-            ProfileMenuItem(
-                icon = Icons.Outlined.Link,
-                title = "Connected Devices",
-                iconTint = primaryGreen
-            )
-            ProfileMenuItem(
-                icon = Icons.Outlined.WorkspacePremium,
-                title = "Manage Subscription",
-                subtitle = "Premium Active",
-                iconTint = crownColor
-            )
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Log Out Button
-            Button(
-                onClick = { /* Handle logout */ },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .height(52.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = logoutBgColor,
-                    contentColor = logoutTextColor
-                ),
-                shape = RoundedCornerShape(50), // Pill shape
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-            ) {
+                // Name and Email
                 Text(
-                    text = "Log Out",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = "Bishal Das",
+                    style = TextStyle(
+                        color = textColor,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
                 )
-            }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "bishal@example.com",
+                    style = TextStyle(
+                        color = subTextColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal
+                    )
+                )
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Menu Items
+                ProfileMenuItem(
+                    icon = Icons.Outlined.Person,
+                    title = "Personal Information",
+                    iconTint = primaryGreen
+                )
+                ProfileMenuItem(
+                    icon = Icons.Outlined.FavoriteBorder,
+                    title = "Health Profile",
+                    iconTint = primaryGreen
+                )
+                ProfileMenuItem(
+                    icon = Icons.Outlined.Link,
+                    title = "Connected Devices",
+                    iconTint = primaryGreen
+                )
+                ProfileMenuItem(
+                    icon = Icons.Outlined.WorkspacePremium,
+                    title = "Manage Subscription",
+                    subtitle = "Premium Active",
+                    iconTint = crownColor
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Log Out Button
+                Button(
+                    onClick = { /* Handle logout */ },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .height(52.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = logoutBgColor,
+                        contentColor = logoutTextColor
+                    ),
+                    shape = RoundedCornerShape(50), // Pill shape
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                ) {
+                    Text(
+                        text = "Log Out",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }
@@ -277,5 +286,221 @@ fun ProfileMenuItem(
                 modifier = Modifier.size(24.dp)
             )
         }
+    }
+}
+
+// ---------- Colors ----------
+private val GreenStart = Color(0xFF1B8A5A)
+private val GreenEnd = Color(0xFF0F6B45)
+private val TextPrimary = Color(0xFF1C2B36)
+private val TextSecondary = Color(0xFF6B7A86)
+private val ScreenBg = Color(0xFFFFFFFF)
+
+// ---------- Model ----------
+private data class PremiumFeature(
+    val icon: ImageVector,
+    val iconTint: Color,
+    val iconBg: Color,
+    val title: String,
+    val subtitle: String
+)
+
+private val features = listOf(
+    PremiumFeature(
+        Icons.Default.Close, Color(0xFFF57C00), Color(0xFFFFE8D1),
+        "Ad-free Experience", "No more banner or interstitial ads"
+    ),
+    PremiumFeature(
+        Icons.Default.Groups, Color(0xFFE53935), Color(0xFFFFE0E0),
+        "Multiple Family Members", "Add up to 10 members"
+    ),
+    PremiumFeature(
+        Icons.Default.Description, Color(0xFFF57C00), Color(0xFFFFE8D1),
+        "Advanced Reports", "Download PDF & share"
+    ),
+    PremiumFeature(
+        Icons.Default.CloudDone, Color(0xFFF57C00), Color(0xFFFFE8D1),
+        "Cloud Backup & Sync", "Keep your data safe & synced"
+    ),
+    PremiumFeature(
+        Icons.Default.SupportAgent, Color(0xFFF57C00), Color(0xFFFFE8D1),
+        "Priority Support", "Get faster help from our team"
+    )
+)
+
+// ---------- Screen ----------
+@Composable
+fun PremiumScreen(
+    onBackClick: () -> Unit = {},
+    onGetPremiumClick: () -> Unit = {}
+) {
+    Scaffold(
+        containerColor = ScreenBg,
+        topBar = {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextPrimary
+                    )
+                }
+            }
+        },
+        bottomBar = {
+            Surface(color = ScreenBg, shadowElevation = 0.dp) {
+                Column(
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                ) {
+                    PremiumButton(onClick = onGetPremiumClick)
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+//            Icon(
+//                painter = painterResource(R.drawabl),
+//                contentDescription = "Crown",
+//                modifier = Modifier.size(80.dp),
+//                tint = Color.Unspecified
+//            )
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                text = "MediCare Premium",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Unlock the complete health experience",
+                fontSize = 14.sp,
+                color = TextSecondary,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(28.dp))
+
+            features.forEach { feature ->
+                FeatureRow(feature)
+                Spacer(Modifier.height(14.dp))
+            }
+        }
+    }
+}
+
+// ---------- Components ----------
+@Composable
+private fun FeatureRow(feature: PremiumFeature) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFF8F9FA))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(feature.iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = feature.icon,
+                contentDescription = null,
+                tint = feature.iconTint,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+
+        Spacer(Modifier.width(14.dp))
+
+        Column {
+            Text(
+                text = feature.title,
+                fontSize = 16.sp,
+                color = TextPrimary,
+                fontWeight = FontWeight.W900
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = feature.subtitle,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun PremiumButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(0.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(GreenStart, GreenEnd)
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Get Premium Now",
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "₹299/year · 7-day free trial",
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+// ---------- Previews ----------
+@Preview(showBackground = true, showSystemUi = true, name = "My Profile")
+@Composable
+private fun MyProfilePreview() {
+    MaterialTheme {
+        MyProfile()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true, name = "Premium Screen")
+@Composable
+private fun PremiumScreenPreview() {
+    MaterialTheme {
+        PremiumScreen()
     }
 }

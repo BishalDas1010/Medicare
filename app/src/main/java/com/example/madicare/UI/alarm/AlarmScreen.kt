@@ -115,13 +115,12 @@ fun AlarmScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
-            .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         // Scheduled time pill
         Row(
             modifier = Modifier
-                .padding(top = 20.dp)
+                .padding(top = 8.dp)
                 .align(Alignment.CenterHorizontally)
                 .clip(CircleShape)
                 .background(GlassFill)
