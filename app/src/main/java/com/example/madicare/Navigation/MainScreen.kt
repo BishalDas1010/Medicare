@@ -17,6 +17,8 @@ import com.example.madicare.UI.home.MedicineAppScreen
 import com.example.madicare.UI.MedicineDetails.MedicineDetailsScreen
 import com.example.madicare.UI.report.HealthReportScreen
 import com.example.madicare.Setting.settings.SettingsScreen
+import com.example.madicare.UI.familymemeber.FamilyCareScreen
+import com.example.madicare.UI.familymemeber.sampleMembers
 
 @Composable
 fun MainAppScreen() {
@@ -76,10 +78,17 @@ fun MainAppScreen() {
                 )
             }
             composable(Screen.Family.route) {
-                Text("Family Screen")
+                FamilyCareScreen(
+                    members = sampleMembers
+                )
             }
             composable(Screen.More.route) {
-                com.example.madicare.UI.ReminderTest.ReminderTestScreen()
+                SettingsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onNavigateToTestCenter = {
+                        navController.navigate(Screen.ReminderTest.route)
+                    }
+                )
             }
             composable(Screen.Settings.route) {
                 SettingsScreen(

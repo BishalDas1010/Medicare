@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.DateRange
@@ -66,7 +68,7 @@ sealed class Screen(
     object Medicines : Screen("medicines", "Medicines", Icons.Outlined.DateRange)
     object Reports : Screen("reports", "Reports", Icons.Outlined.Assignment)
     object Family : Screen("family", "Family", Icons.Outlined.People)
-    object More : Screen("more", "More", Icons.Outlined.MoreHoriz)
+    object More : Screen("more", "More", Icons.Outlined.MoreHoriz) // no longer shown in the bar
     object AddMedicine : Screen("add_medicine?medicineId={medicineId}", "Add Medicine", Icons.Filled.Home) {
         fun createRoute(medicineId: Long = -1L) = "add_medicine?medicineId=$medicineId"
     }
@@ -77,16 +79,15 @@ sealed class Screen(
     object Settings : Screen("settings", "Settings", Icons.Outlined.Settings)
 }
 
-// List of all tabs (unchanged)
+// Tabs shown in the bar. 2 on the left, the "+" button in the middle, 2 on the right.
 val bottomNavItems = listOf(
     Screen.Home,
     Screen.Medicines,
     Screen.Reports,
-    Screen.Family,
-    Screen.More
+    Screen.Family
 )
 
-// Same look as Home / My Medicines / Reports
+// Same colours as before
 private val NavDeep = Color(0xFF12383C)
 private val NavSoft = NavDeep.copy(alpha = 0.58f)
 private val NavLine = Color(0xFFC3DCDF)
@@ -94,30 +95,50 @@ private val NavLine = Color(0xFFC3DCDF)
 private val BarShape = RoundedCornerShape(50)
 
 /**
- * Floating bottom bar.
+ * Floating bottom bar:  [Home] [Medicines]  ( + )  [Reports] [Family]
  *
- * Alignment: every tab is an equal-width column with the SAME fixed-size icon slot
- * (56 x 32) and a single-line label, so icons and text sit on the same baselines
- * no matter which tab is selected or how long its title is.
- *
- * Bar height is 72dp plus 10dp of padding above and below (92dp total, before the
- * system navigation inset).
+ * - Selected tab = filled circle with a white icon, bold label below.
+ * - Other tabs   = plain icon with label below.
+ * - Centre ( + ) = bigger circle, opens the Add Medicine screen.
  */
 @Composable
 fun BottomNavigationBar(navController: NavController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    val left = bottomNavItems.take(2)
+    val right = bottomNavItems.drop(2)
+
+    @Composable
+    fun tab(screen: Screen, modifier: Modifier) {
+        val isSelected = currentRoute == screen.route
+        NavItem(
+            screen = screen,
+            selected = isSelected,
+            modifier = modifier
+        ) {
+            if (!isSelected) {
+                navController.navigate(screen.route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal =5.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp)
+                .height(78.dp)
                 .shadow(
                     14.dp, BarShape,
                     ambientColor = NavDeep.copy(alpha = 0.12f),
@@ -129,26 +150,57 @@ fun BottomNavigationBar(navController: NavController) {
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            bottomNavItems.forEach { screen ->
-                val isSelected = currentRoute == screen.route
+            left.forEach { tab(it, Modifier.weight(1f)) }
 
-                NavItem(
-                    screen = screen,
-                    selected = isSelected,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (!isSelected) {
-                        navController.navigate(screen.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+            CenterAddButton(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                onClick = {
+                    navController.navigate(Screen.AddMedicine.createRoute()) {
+                        launchSingleTop = true
                     }
                 }
-            }
+            )
+
+            right.forEach { tab(it, Modifier.weight(1f)) }
         }
+    }
+}
+
+@Composable
+private fun CenterAddButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+        label = "addPress"
+    )
+
+    Box(
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(
+                8.dp, CircleShape,
+                ambientColor = NavDeep.copy(alpha = 0.2f),
+                spotColor = NavDeep.copy(alpha = 0.35f)
+            )
+            .size(58.dp)
+            .clip(CircleShape)
+            .background(NavDeep)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Add,
+            contentDescription = "Add medicine",
+            tint = Color.White,
+            modifier = Modifier.size(32.dp)
+        )
     }
 }
 
@@ -173,19 +225,17 @@ private fun NavItem(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .padding(top = 5.dp, bottom = 5.dp)
+            .padding(vertical = 4.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-
+        verticalArrangement = Arrangement.Center
     ) {
-        // Fixed-size slot: icons line up even when the indicator is hidden
+        // Fixed-size circle slot: icons line up even when the circle is hidden
         Box(
             modifier = Modifier
-                .width(56.dp)
-                .height(40.dp)
-                .clip(RoundedCornerShape(50))
+                .size(46.dp)
+                .clip(CircleShape)
                 .background(indicator),
             contentAlignment = Alignment.Center
         ) {
@@ -193,11 +243,11 @@ private fun NavItem(
                 imageVector = screen.icon,
                 contentDescription = screen.title,
                 tint = iconTint,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
 
         Text(
             text = screen.title,
@@ -228,7 +278,7 @@ fun PreviewBottomNavigationBar() {
             composable(Screen.Medicines.route) { Text("Medicines Screen") }
             composable(Screen.Reports.route) { Text("Reports Screen") }
             composable(Screen.Family.route) { Text("Family Screen") }
-            composable(Screen.More.route) { Text("More Screen") }
+            composable(Screen.AddMedicine.route) { Text("Add Medicine Screen") }
         }
     }
 }

@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -269,13 +270,13 @@ fun HomeScreenContent(
                 .background(Brush.verticalGradient(listOf(HmMist.copy(alpha = 0f), HmMist)))
         )
 
-        ScheduleBar(
-            onClick = onScheduleClick,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = 20.dp)
-        )
+//        ScheduleBar(
+//            onClick = onScheduleClick,
+//            modifier = Modifier
+//                .align(Alignment.BottomEnd)
+//                .navigationBarsPadding()
+//                .padding(end = 20.dp, bottom = 20.dp)
+//        )
     }
 }
 
@@ -291,11 +292,28 @@ fun TopBar(onsetting: () -> Unit = {}) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.applogo),
-                contentDescription = "Madicare",
-                modifier = Modifier.size(46.dp).clip(CircleShape)
-            )
+
+
+
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE8F5E9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.google), // Replace with your image
+                    contentDescription = "Profile Picture",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+
+
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(hello, fontSize = 12.sp, color = HmSoft)
