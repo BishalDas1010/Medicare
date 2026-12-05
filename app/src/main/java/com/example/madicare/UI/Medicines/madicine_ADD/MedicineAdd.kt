@@ -24,11 +24,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +37,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.madicare.R
 
 import com.example.madicare.ui.theme.*
+
+// ==========================================
+// COLORS (same palette as the Home screen)
+// ==========================================
+private val AmMist = HomeMist
+private val AmTint = HomeTint
+private val AmTintDeep = HomeTintDeep
+private val AmDeep = HomeDeep
+private val AmAmber = HomeAmber
+private val AmSoft = HomeDeep.copy(alpha = 0.58f)
+
+private val CardShape = RoundedCornerShape(28.dp)
+private val FieldShape = RoundedCornerShape(18.dp)
+private val HeroShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomEnd = 36.dp, bottomStart = 12.dp)
 
 val TabletColorOptions = listOf(
     0xFFFFFFFF, // White
@@ -120,9 +134,9 @@ fun AddMedicineScreen(
     )
 }
 
-// ==========================================
+
 // STATELESS UI CONTENT
-// ==========================================
+
 @Composable
 fun AddMedicineContent(
     uiState: AddMedicineUiState,
@@ -144,29 +158,47 @@ fun AddMedicineContent(
     onSaveClick: () -> Unit
 ) {
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AmMist,
         bottomBar = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(16.dp)
+                    .background(AmMist)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
                 Button(
                     onClick = onSaveClick,
                     enabled = !uiState.isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                    shape = RoundedCornerShape(16.dp)
+                        .height(58.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AmDeep,
+                        contentColor = Color.White,
+                        disabledContainerColor = AmDeep.copy(alpha = 0.7f),
+                        disabledContentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(50)
                 ) {
                     if (uiState.isSaving) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(24.dp)
+                        )
                     } else {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.White)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Save Medicine", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Box(
+                            Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(AmAmber),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = AmDeep, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Save medicine", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -178,305 +210,332 @@ fun AddMedicineContent(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
 
-            // --- Top Bar ---
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextDark)
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // --- Title ---
+            Text(
+                "Add medicine",
+                fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
+                color = AmDeep
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text("Fill in the details below", fontSize = 14.sp, color = AmSoft)
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // --- Error banner ---
+            uiState.errorMessage?.let { message ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFFFDEDEC))
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.ErrorOutline, contentDescription = "Error", tint = Color(0xFFC0392B))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = message,
+                        color = Color(0xFFC0392B),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
-                Text("Add Medicine", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // --- Medicine information ---
+            SectionCard {
+                SectionHeader(icon = Icons.Outlined.Medication, title = "Medicine information")
 
-            // --- Error Message Banner ---
-            if (uiState.errorMessage != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFDEDEC)),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // Clickable illustration, tinted with the chosen pill color
+                    Box(
+                        modifier = Modifier
+                            .size(84.dp)
+                            .clip(CircleShape)
+                            .background(Color(uiState.selectedColor).copy(alpha = 0.25f))
+                            .border(2.dp, Color(uiState.selectedColor), CircleShape)
+                            .clickable { onBottleClick() },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Outlined.ErrorOutline, contentDescription = "Error", tint = Color(0xFFC0392B))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = uiState.errorMessage,
-                            color = Color(0xFFC0392B),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
+                        Image(
+                            painter = painterResource(id = uiState.selectedBottleId),
+                            contentDescription = "Selected illustration",
+                            modifier = Modifier.size(52.dp)
+                        )
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Change illustration",
+                            tint = AmDeep,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(AmAmber)
+                                .padding(5.dp)
                         )
                     }
-                }
-            }
-
-            // --- Medicine Information ---
-            SectionHeader(icon = Icons.Outlined.Medication, title = "Medicine Information")
-
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // Clickable Illustration Box with Pill Background Color
-                Box(
-                    modifier = Modifier
-                        .size(84.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(uiState.selectedColor).copy(alpha = 0.25f))
-                        .border(2.dp, Color(uiState.selectedColor), RoundedCornerShape(18.dp))
-                        .clickable { onBottleClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = uiState.selectedBottleId),
-                        contentDescription = "Selected Illustration",
-                        modifier = Modifier.size(54.dp)
-                    )
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = "Change Illustration",
-                        tint = PrimaryGreen,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(4.dp)
-                            .size(20.dp)
-                            .background(Color.White, CircleShape)
+                    Spacer(modifier = Modifier.width(16.dp))
+                    OutlinedTextFieldWithIcon(
+                        icon = Icons.Outlined.Medication,
+                        label = "Medicine name *",
+                        value = uiState.medicineName,
+                        onValueChange = onNameChange,
+                        modifier = Modifier.weight(1f)
                     )
                 }
-                Spacer(modifier = Modifier.width(16.dp))
-                OutlinedTextFieldWithIcon(
-                    icon = Icons.Outlined.Medication,
-                    label = "Medicine Name *",
-                    value = uiState.medicineName,
-                    onValueChange = onNameChange,
-                    modifier = Modifier.weight(1f)
-                )
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextFieldWithIcon(
-                    icon = Icons.Outlined.Scale,
-                    label = "Strength (e.g. 500 mg)",
-                    value = uiState.strength,
-                    onValueChange = onStrengthChange,
-                    modifier = Modifier.weight(1.2f)
-                )
-                DosageFormDropdown(
-                    selectedForm = uiState.dosageForm,
-                    onFormSelected = onDosageFormChange,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextFieldWithIcon(
+                        icon = Icons.Outlined.Scale,
+                        label = "Strength (e.g. 500 mg)",
+                        value = uiState.strength,
+                        onValueChange = onStrengthChange,
+                        modifier = Modifier.weight(1.2f)
+                    )
+                    DosageFormDropdown(
+                        selectedForm = uiState.dosageForm,
+                        onFormSelected = onDosageFormChange,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextFieldWithIcon(
                     icon = Icons.Outlined.Layers,
-                    label = "Total Quantity *",
+                    label = "Total quantity *",
                     value = uiState.totalQuantity,
                     onValueChange = onQuantityChange,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     trailingIconText = uiState.unit
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Pill Color", fontSize = 12.sp, color = TextGray, modifier = Modifier.padding(bottom = 8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TabletColorOptions.forEach { colorHex ->
-                            val isSelected = colorHex == uiState.selectedColor
-                            val color = Color(colorHex)
-                            Box(
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(color)
-                                    .border(
-                                        width = if (isSelected) 2.dp else 1.dp,
-                                        color = if (isSelected) PrimaryGreen else BorderColor,
-                                        shape = CircleShape
-                                    )
-                                    .clickable { onColorSelected(colorHex) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isSelected) {
-                                    Icon(
-                                        Icons.Default.Check,
-                                        contentDescription = null,
-                                        tint = if (colorHex == 0xFFFFFFFFL) PrimaryGreen else Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text("Pill color", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AmSoft)
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TabletColorOptions.forEach { colorHex ->
+                        val isSelected = colorHex == uiState.selectedColor
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color(colorHex))
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) AmDeep else AmTintDeep,
+                                    shape = CircleShape
+                                )
+                                .clickable { onColorSelected(colorHex) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = if (colorHex == 0xFFFFFFFFL) AmDeep else Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // --- Daily Intake (Dosing) ---
-            Card(
-                colors = CardDefaults.cardColors(containerColor = LightGreenBg),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
+            // --- Daily intake (hero-style card) ---
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(HeroShape)
+                    .background(AmDeep)
+                    .padding(20.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Medication, contentDescription = null, tint = PrimaryGreen)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    "Daily Intake (Dosing)",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
-                                    color = TextDark
-                                )
-                                Column() {
-                                    Text(
-                                        "Dosage per intake",
-                                        fontSize = 12.sp,
-                                        color = TextGray
-                                    )
-                                    Text(
-                                        "& daily frequency",
-                                        fontSize = 12.sp,
-                                        color = TextGray
-                                    )
-                                }
-                            }
-                        }
-                        Surface(
-                            color = PrimaryGreen.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                text = "Total: ${uiState.totalDailyConsumption} ${uiState.unit.lowercase()}/day",
-                                fontSize = 11.sp,
-                                color = PrimaryGreen,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Dose", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Stepper
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .background(Color.White, RoundedCornerShape(20.dp))
-                                .border(1.dp, BorderColor, RoundedCornerShape(20.dp))
-                        ) {
-                            IconButton(onClick = { onTakeAmountChange(-1) }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
-                            }
-                            Text("${uiState.takeAmount}", modifier = Modifier.padding(horizontal = 6.dp), fontWeight = FontWeight.Bold)
-                            IconButton(onClick = { onTakeAmountChange(1) }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp), tint = PrimaryGreen)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(uiState.dosageForm.lowercase(), fontSize = 13.sp)
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Times per day dropdown
-                        TimesPerDayDropdown(
-                            selectedCount = uiState.timesPerDayCount,
-                            onCountSelected = onTimesPerDayChange,
-                            modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Daily intake", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        Text(
+                            "Dose per intake & daily frequency",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.65f)
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Total: ${uiState.totalDailyConsumption} ${uiState.unit.lowercase()}/day",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AmDeep,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(AmAmber)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
                 }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Dose", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    // Stepper
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                    ) {
+                        IconButton(onClick = { onTakeAmountChange(-1) }, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = AmDeep, modifier = Modifier.size(16.dp))
+                        }
+                        Text(
+                            "${uiState.takeAmount}",
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            fontWeight = FontWeight.Bold,
+                            color = AmDeep
+                        )
+                        IconButton(onClick = { onTakeAmountChange(1) }, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.Default.Add, contentDescription = "Increase", tint = AmDeep, modifier = Modifier.size(16.dp))
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(uiState.dosageForm.lowercase(), fontSize = 14.sp, color = Color.White)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TimesPerDayDropdown(
+                    selectedCount = uiState.timesPerDayCount,
+                    onCountSelected = onTimesPerDayChange,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // --- Medicine Schedule ---
-            SectionHeader(icon = Icons.Outlined.CalendarMonth, title = "Medicine Schedule")
+            // --- Medicine schedule ---
+            SectionCard {
+                SectionHeader(icon = Icons.Outlined.CalendarMonth, title = "Medicine schedule")
 
-            Text("Frequency", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Spacer(modifier = Modifier.height(8.dp))
+                Text("Frequency", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AmSoft)
+                Spacer(modifier = Modifier.height(10.dp))
 
-            val freqs = listOf("Every day", "Specific days", "Weekly", "Monthly", "Custom")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(freqs) { freq ->
-                    val isSelected = uiState.frequency == freq
-                    Surface(
-                        color = if (isSelected) PrimaryGreen else Color.White,
-                        shape = RoundedCornerShape(20.dp),
-                        border = if (!isSelected) BorderStroke(1.dp, BorderColor) else null,
-                        modifier = Modifier.clickable { onFrequencyChange(freq) }
-                    ) {
+                val freqs = listOf("Every day", "Specific days", "Weekly", "Monthly", "Custom")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(freqs) { freq ->
+                        val isSelected = uiState.frequency == freq
+                        val chipShape = RoundedCornerShape(50)
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .clip(chipShape)
+                                .background(if (isSelected) AmDeep else Color.White)
+                                .then(if (isSelected) Modifier else Modifier.border(1.dp, AmTintDeep, chipShape))
+                                .clickable { onFrequencyChange(freq) }
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (isSelected) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(AmAmber))
+                                Spacer(modifier = Modifier.width(6.dp))
                             }
                             Text(
                                 freq,
-                                fontSize = 12.sp,
-                                color = if (isSelected) Color.White else TextDark,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                fontSize = 13.sp,
+                                color = if (isSelected) Color.White else AmDeep,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                         }
                     }
                 }
-            }
 
-            // Specific Days Selector
-            if (uiState.frequency == "Specific days" || uiState.frequency == "Custom") {
-                Spacer(modifier = Modifier.height(12.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(LightGreenBg, RoundedCornerShape(12.dp))
-                        .padding(12.dp)
-                ) {
-                    Text("Select Days:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                // Specific days selector
+                if (uiState.frequency == "Specific days" || uiState.frequency == "Custom") {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(AmTint)
+                            .padding(12.dp)
                     ) {
-                        WeekDaysList.forEach { day ->
-                            val isDaySelected = uiState.selectedDays.contains(day)
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isDaySelected) PrimaryGreen else Color.White)
-                                    .border(1.dp, if (isDaySelected) PrimaryGreen else BorderColor, CircleShape)
-                                    .clickable { onToggleDay(day) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    day,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDaySelected) Color.White else TextDark
-                                )
+                        Text("Select days", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AmDeep)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            WeekDaysList.forEach { day ->
+                                val isDaySelected = uiState.selectedDays.contains(day)
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isDaySelected) AmDeep else Color.White)
+                                        .border(1.dp, if (isDaySelected) AmDeep else AmTintDeep, CircleShape)
+                                        .clickable { onToggleDay(day) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        day,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDaySelected) Color.White else AmDeep
+                                    )
+                                }
                             }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Dose times
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp), tint = AmDeep)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Dose times *", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AmSoft)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(uiState.doseTimes) { time ->
+                        TimeChip(text = time, onRemove = { onRemoveTime(time) })
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .height(38.dp)
+                                .clip(RoundedCornerShape(50))
+                                .border(1.5.dp, AmDeep, RoundedCornerShape(50))
+                                .clickable { onAddTimeClick() }
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = AmDeep, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Add dose time", color = AmDeep, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -484,103 +543,68 @@ fun AddMedicineContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Dose Times Section
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp), tint = PrimaryGreen)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Dose Times *", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
+            // --- Treatment duration ---
+            SectionCard {
+                SectionHeader(icon = Icons.Outlined.CalendarMonth, title = "Treatment duration")
 
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(uiState.doseTimes) { time ->
-                    TimeChip(text = time, onRemove = { onRemoveTime(time) })
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onDurationChange(0) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = uiState.treatmentDurationOption == 0,
+                        onClick = { onDurationChange(0) },
+                        colors = RadioButtonDefaults.colors(selectedColor = AmDeep, unselectedColor = AmSoft)
+                    )
+                    Column {
+                        Text("Until medicine runs out", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AmDeep)
+                        Text("Estimated completion date: ${uiState.calculatedEndDate}", fontSize = 12.sp, color = AmSoft)
+                    }
                 }
-                item {
-                    OutlinedButton(
-                        onClick = onAddTimeClick,
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, PrimaryGreen),
-                        modifier = Modifier.height(36.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add Dose Time", color = PrimaryGreen, fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onDurationChange(1) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = uiState.treatmentDurationOption == 1,
+                        onClick = { onDurationChange(1) },
+                        colors = RadioButtonDefaults.colors(selectedColor = AmDeep, unselectedColor = AmSoft)
+                    )
+                    Column {
+                        Text("Set treatment duration", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AmDeep)
+                        Text("Calculated end date: ${uiState.calculatedEndDate}", fontSize = 12.sp, color = AmSoft)
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // --- Treatment Duration ---
-            SectionHeader(icon = Icons.Outlined.CalendarMonth, title = "Treatment Duration")
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = FieldBgColor),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.clickable { onDurationChange(0) },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = uiState.treatmentDurationOption == 0,
-                            onClick = { onDurationChange(0) },
-                            colors = RadioButtonDefaults.colors(selectedColor = PrimaryGreen)
-                        )
-                        Column {
-                            Text("Until medicine runs out", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                            Text("Estimated completion date: ${uiState.calculatedEndDate}", fontSize = 12.sp, color = TextGray)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.clickable { onDurationChange(1) },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = uiState.treatmentDurationOption == 1,
-                            onClick = { onDurationChange(1) },
-                            colors = RadioButtonDefaults.colors(selectedColor = PrimaryGreen)
-                        )
-                        Column {
-                            Text("Set treatment duration", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                            Text("Calculated end date: ${uiState.calculatedEndDate}", fontSize = 12.sp, color = TextGray)
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // --- Notes ---
-            Row {
-                SectionHeader(icon = Icons.Outlined.Description, title = "Notes")
-                Text(" (optional)", color = TextGray, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                SectionHeader(icon = Icons.Outlined.Description, title = "Notes (optional)")
+
+                OutlinedTextField(
+                    value = uiState.notes,
+                    onValueChange = onNotesChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    shape = FieldShape,
+                    colors = fieldColors(),
+                    placeholder = {
+                        Text("Add special instructions (e.g. take after meals)", fontSize = 13.sp, color = AmSoft)
+                    }
+                )
             }
 
-            OutlinedTextField(
-                value = uiState.notes,
-                onValueChange = onNotesChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(90.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = FieldBgColor,
-                    focusedContainerColor = FieldBgColor,
-                    unfocusedBorderColor = BorderColor,
-                    focusedBorderColor = PrimaryGreen
-                ),
-                placeholder = { Text("Add special instructions (e.g. take after meals)", fontSize = 13.sp, color = TextGray) }
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
@@ -590,14 +614,48 @@ fun AddMedicineContent(
 // ==========================================
 
 @Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedContainerColor = AmMist,
+    focusedContainerColor = Color.White,
+    unfocusedBorderColor = AmTintDeep,
+    focusedBorderColor = AmDeep,
+    unfocusedLabelColor = AmSoft,
+    focusedLabelColor = AmDeep,
+    unfocusedTextColor = AmDeep,
+    focusedTextColor = AmDeep,
+    cursorColor = AmDeep
+)
+
+@Composable
+private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(Color.White)
+            .border(1.dp, AmTintDeep, CardShape)
+            .padding(18.dp),
+        content = content
+    )
+}
+
+@Composable
 fun SectionHeader(icon: ImageVector, title: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 8.dp)
+        modifier = Modifier.padding(bottom = 14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        Box(
+            Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(AmTint),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = AmDeep, modifier = Modifier.size(18.dp))
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(title, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AmDeep)
     }
 }
 
@@ -614,20 +672,15 @@ fun OutlinedTextFieldWithIcon(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = FieldBgColor,
-            focusedContainerColor = FieldBgColor,
-            unfocusedBorderColor = BorderColor,
-            focusedBorderColor = PrimaryGreen
-        ),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = TextDark),
+        shape = FieldShape,
+        colors = fieldColors(),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = AmDeep),
         singleLine = true,
-        label = { Text(label, fontSize = 12.sp) },
-        leadingIcon = { Icon(icon, contentDescription = null, tint = TextGray, modifier = Modifier.size(18.dp)) },
+        label = { Text(label, fontSize = 12.sp, maxLines = 1) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = AmSoft, modifier = Modifier.size(18.dp)) },
         trailingIcon = {
             if (trailingIconText != null) {
-                Text(trailingIconText, fontSize = 12.sp, color = TextDark, modifier = Modifier.padding(end = 8.dp))
+                Text(trailingIconText, fontSize = 12.sp, color = AmDeep, modifier = Modifier.padding(end = 12.dp))
             }
         }
     )
@@ -646,25 +699,23 @@ fun DosageFormDropdown(
             value = selectedForm,
             onValueChange = {},
             readOnly = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true },
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = FieldBgColor,
-                focusedContainerColor = FieldBgColor,
-                unfocusedBorderColor = BorderColor,
-                focusedBorderColor = PrimaryGreen
-            ),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = TextDark),
+            modifier = Modifier.fillMaxWidth(),
+            shape = FieldShape,
+            colors = fieldColors(),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = AmDeep),
             singleLine = true,
-            label = { Text("Dosage Form *", fontSize = 12.sp) },
-            leadingIcon = { Icon(Icons.Outlined.Medication, contentDescription = null, tint = TextGray, modifier = Modifier.size(18.dp)) },
+            label = { Text("Dosage form *", fontSize = 12.sp, maxLines = 1) },
             trailingIcon = {
-                IconButton(onClick = { expanded = !expanded }) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Select Form", tint = TextGray)
-                }
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Select form", tint = AmSoft)
             }
+        )
+
+        // Transparent layer so the whole field opens the menu
+        Box(
+            Modifier
+                .matchParentSize()
+                .clip(FieldShape)
+                .clickable { expanded = true }
         )
 
         DropdownMenu(
@@ -674,7 +725,7 @@ fun DosageFormDropdown(
         ) {
             DosageForms.forEach { form ->
                 DropdownMenuItem(
-                    text = { Text(form, fontSize = 14.sp, color = TextDark) },
+                    text = { Text(form, fontSize = 14.sp, color = AmDeep) },
                     onClick = {
                         onFormSelected(form)
                         expanded = false
@@ -685,6 +736,7 @@ fun DosageFormDropdown(
     }
 }
 
+/** Styled for the dark "Daily intake" card. */
 @Composable
 fun TimesPerDayDropdown(
     selectedCount: Int,
@@ -695,24 +747,29 @@ fun TimesPerDayDropdown(
     val options = listOf(1, 2, 3, 4, 5, 6)
 
     Box(modifier = modifier) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
-                .background(Color.White, RoundedCornerShape(12.dp))
-                .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
+                .height(46.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.14f))
                 .clickable { expanded = true }
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.CenterStart
+                .padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("$selectedCount time(s) / day", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TextDark)
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = TextGray, modifier = Modifier.size(18.dp))
-            }
+            Text(
+                "$selectedCount time(s) / day",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White
+            )
+            Icon(
+                Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
         }
 
         DropdownMenu(
@@ -722,7 +779,7 @@ fun TimesPerDayDropdown(
         ) {
             options.forEach { count ->
                 DropdownMenuItem(
-                    text = { Text("$count time(s) a day", fontSize = 14.sp, color = TextDark) },
+                    text = { Text("$count time(s) a day", fontSize = 14.sp, color = AmDeep) },
                     onClick = {
                         onCountSelected(count)
                         expanded = false
@@ -735,28 +792,25 @@ fun TimesPerDayDropdown(
 
 @Composable
 fun TimeChip(text: String, onRemove: () -> Unit) {
-    Surface(
-        color = LightGreenBg,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f))
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(AmTint)
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Outlined.Schedule, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = text, fontSize = 12.sp, color = TextDark, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Remove",
-                tint = TextDark,
-                modifier = Modifier
-                    .size(14.dp)
-                    .clickable { onRemove() }
-            )
-        }
+        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = AmDeep, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(text = text, fontSize = 13.sp, color = AmDeep, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.Default.Close,
+            contentDescription = "Remove",
+            tint = AmDeep,
+            modifier = Modifier
+                .size(14.dp)
+                .clickable { onRemove() }
+        )
     }
 }
 
@@ -769,13 +823,13 @@ fun BottlePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         title = {
             Text(
-                text = "Select Medicine Illustration",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
+                text = "Select illustration",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = AmDeep
             )
         },
         text = {
@@ -789,31 +843,32 @@ fun BottlePickerDialog(
                     val isSelected = bottleId == selectedId
                     Box(
                         modifier = Modifier
-                            .size(70.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (isSelected) LightGreenBg else FieldBgColor)
+                            .size(76.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) AmTint else AmMist)
                             .border(
                                 width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) PrimaryGreen else BorderColor,
-                                shape = RoundedCornerShape(16.dp)
+                                color = if (isSelected) AmDeep else AmTintDeep,
+                                shape = CircleShape
                             )
                             .clickable { onSelect(bottleId) },
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
                             painter = painterResource(id = bottleId),
-                            contentDescription = "Illustration Option",
+                            contentDescription = "Illustration option",
                             modifier = Modifier.size(46.dp)
                         )
                         if (isSelected) {
                             Icon(
                                 Icons.Default.CheckCircle,
                                 contentDescription = "Selected",
-                                tint = PrimaryGreen,
+                                tint = AmDeep,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(4.dp)
                                     .size(18.dp)
+                                    .background(Color.White, CircleShape)
                             )
                         }
                     }
@@ -822,7 +877,7 @@ fun BottlePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Done", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                Text("Done", color = AmDeep, fontWeight = FontWeight.Bold)
             }
         }
     )
@@ -839,37 +894,60 @@ fun CustomTimePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Alarm, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(28.dp))
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(AmTint),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Alarm, contentDescription = null, tint = AmDeep, modifier = Modifier.size(22.dp))
+                }
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Select Dose Time", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Text("Select dose time", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = AmDeep)
             }
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(
-                    color = LightGreenBg,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                        .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 28.dp, bottomStart = 10.dp))
+                        .background(AmDeep)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val hour = if (timePickerState.hour == 0) 12 else if (timePickerState.hour > 12) timePickerState.hour - 12 else timePickerState.hour
-                        val minute = if (timePickerState.minute < 10) "0${timePickerState.minute}" else "${timePickerState.minute}"
-                        val amPm = if (timePickerState.hour >= 12) "PM" else "AM"
+                    val hour = if (timePickerState.hour == 0) 12 else if (timePickerState.hour > 12) timePickerState.hour - 12 else timePickerState.hour
+                    val minute = if (timePickerState.minute < 10) "0${timePickerState.minute}" else "${timePickerState.minute}"
+                    val amPm = if (timePickerState.hour >= 12) "PM" else "AM"
 
-                        Text("$hour : $minute", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(amPm, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
-                    }
+                    Text("$hour : $minute", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(amPm, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AmAmber)
                 }
 
-                TimePicker(state = timePickerState)
+                TimePicker(
+                    state = timePickerState,
+                    colors = TimePickerDefaults.colors(
+                        clockDialColor = AmTint,
+                        selectorColor = AmDeep,
+                        clockDialSelectedContentColor = Color.White,
+                        clockDialUnselectedContentColor = AmDeep,
+                        periodSelectorBorderColor = AmTintDeep,
+                        periodSelectorSelectedContainerColor = AmTint,
+                        periodSelectorSelectedContentColor = AmDeep,
+                        periodSelectorUnselectedContentColor = AmSoft,
+                        timeSelectorSelectedContainerColor = AmTint,
+                        timeSelectorSelectedContentColor = AmDeep,
+                        timeSelectorUnselectedContainerColor = AmMist,
+                        timeSelectorUnselectedContentColor = AmDeep
+                    )
+                )
             }
         },
         confirmButton = {
@@ -886,15 +964,15 @@ fun CustomTimePickerDialog(
                     val minuteStr = if (minute < 10) "0$minute" else "$minute"
                     onConfirm("$hour12:$minuteStr $amPm")
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                shape = RoundedCornerShape(16.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = AmDeep, contentColor = Color.White),
+                shape = RoundedCornerShape(50)
             ) {
-                Text("Add Time")
+                Text("Add time", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = PrimaryGreen)
+                Text("Cancel", color = AmDeep, fontWeight = FontWeight.SemiBold)
             }
         }
     )

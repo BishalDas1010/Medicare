@@ -88,13 +88,13 @@ private val pages = listOf(
     OnboardPage(
         title = "Track Your\nMedicine Stock",
         body = "See how many tablets are remaining with a visual bottle.",
-        imageRes = R.drawable.digitalconnectionwithahelpinghand, // Replace with your page 2 drawable
+        imageRes = R.drawable.glossymedicinebottleandcalendaricon, // Replace with your page 2 drawable
         illustrationLabel = "Medicine bottle with pills and a calendar"
     ),
     OnboardPage(
         title = "Keep Your\nFamily Informed",
         body = "Your trusted family members get notified when you take or miss a medicine.",
-        imageRes = R.drawable.digitalconnectionwithahelpinghand, // Replace with your page 3 drawable
+        imageRes = R.drawable.smilingwomanwithphoneandplant, // Replace with your page 3 drawable
         illustrationLabel = "Grandfather and granddaughter looking at a phone"
     )
 )
@@ -202,7 +202,7 @@ private fun PageContent(page: OnboardPage) {
                 .fillMaxWidth()
                 .weight(1.15f)
                 .clip(IllustrationShape)
-                .background(ObTint)
+                //.background(ObTint)
         ) {
             Image(
                 painter = painterResource(page.imageRes),

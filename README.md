@@ -1,219 +1,174 @@
 # 💊 Madicare - Medicine Tracker & Alarm Reminder App
 
-**Madicare** is a complete, modern Android app built with **Kotlin** and **Jetpack Compose**. It helps users manage daily medications, receive loud full-screen alarm reminders, track remaining pill counts, log doctor visits, and monitor adherence statistics.
+**Madicare** is a complete, production-grade Android application built with **Kotlin** and **Jetpack Compose**. It helps users manage daily medication schedules, receive loud full-screen alarm reminders, track remaining pill inventory, log doctor visits, monitor adherence statistics, and manage family health care—all backed by **Room Database** and **Hilt Dependency Injection**.
 
 ---
 
 ## 📑 Table of Contents
-1. [✨ Feature Summary Table](#-feature-summary-table)
-2. [🏗️ App Architecture & Data Flow](#️-app-architecture--data-flow)
-3. [⚡ Hilt Dependency Injection (In Easy English)](#-hilt-dependency-injection-in-easy-english)
-4. [🔔 How the Alarm & Notification System Works](#-how-the-alarm--notification-system-works)
-5. [🗄️ Database Architecture (Room DB)](#️-database-architecture-room-db)
-6. [📱 Screens & User Workflows](#-screens--user-workflows)
+1. [✨ Feature Summary & File Mapping Table](#-feature-summary--file-mapping-table)
+2. [🏗️ App Architecture & Complete Data Flow](#️-app-architecture--complete-data-flow)
+3. [⚡ Hilt Dependency Injection Architecture](#-hilit-dependency-injection-architecture)
+4. [🔔 Alarm, Broadcast & Notification System Flow](#-alarm-broadcast--notification-system-flow)
+5. [🗄️ Database Architecture & Schema (Room DB)](#️-database-architecture--schema-room-db)
+6. [📱 Screens & Detailed Code Component Mapping](#-screens--detailed-code-component-mapping)
 7. [🛠️ Tech Stack & Libraries](#️-tech-stack--libraries)
 8. [🚀 How to Build & Run the App](#-how-to-build--run-the-app)
 
 ---
 
-## ✨ Feature Summary Table
+## ✨ Feature Summary & File Mapping Table
 
-| Feature Category | Feature Name | Description | Key Code / Screen |
+| Feature Category | Feature Name | Description | Key Code / Screen Files |
 | :--- | :--- | :--- | :--- |
-| **📅 Daily Tracker** | **Home Schedule** | Displays today's medicines grouped by schedule with real-time status (**Taken**, **Next**, **Upcoming**). Includes a weekly calendar selector. | [`Home.kt`](app/src/main/java/com/example/madicare/UI/home/Home.kt), [`HomeViewmodel.kt`](app/src/main/java/com/example/madicare/UI/home/HomeViewmodel.kt) |
-| **💊 Medicine Management** | **My Medicines List** | View all stored medicines with status filters (**All**, **Active**, **Completed**) and pill count progress bars. | [`Mymedicine.kt`](app/src/main/java/com/example/madicare/UI/Medicines/Mymedicine.kt) |
-| **➕ Custom Entry** | **Add / Edit Medicine** | Interactive form to enter medicine name, dosage, frequency, times of day, pill color, bottle graphics, and total pack count. | [`MedicineAdd.kt`](app/src/main/java/com/example/madicare/UI/Medicines/madicine_ADD/MedicineAdd.kt) |
-| **🔎 Medicine Details** | **Detailed View** | Inspect remaining pill percentage, dosage instructions, schedule time, edit details, or delete medicine. | [`MedicineDetailsScreen.kt`](app/src/main/java/com/example/madicare/UI/MedicineDetails/MedicineDetailsScreen.kt) |
-| **🚨 Alarms & Notifications** | **Full-Screen Alarm** | Triggers loud looping ringtone with full-screen activity over lock screen. Provides **Taken ✅**, **Not Taken ❌**, and **Snooze 💤 (5m)** buttons. | [`AlarmActivity.kt`](app/src/main/java/com/example/madicare/UI/alarm/AlarmActivity.kt), [`NotificationHelper.kt`](app/src/main/java/com/example/madicare/notification/NotificationHelper.kt) |
-| **🧪 System Diagnostics** | **Reminder Test Hub** | Diagnostic tool to run instant alarm tests, background notification checks, and inspect execution logs in real-time. | [`ReminderTestScreen.kt`](app/src/main/java/com/example/madicare/UI/ReminderTest/ReminderTestScreen.kt) |
-| **📊 Reports** | **Adherence Analytics** | Visual summary of overall dose compliance, taken vs missed history, and monthly adherence statistics. | [`Reportscreen.kt`](app/src/main/java/com/example/madicare/UI/report/Reportscreen.kt) |
-| **👤 Profile & Health Info** | **User Profile & Health** | Manage personal information, blood group, height, weight, known allergies, and existing medical conditions. | [`MyProfile.kt`](app/src/main/java/com/example/madicare/Setting/settings/Profile/MyProfile.kt) |
-| **🩺 Doctor Visits** | **Appointments & Doctors** | Track doctor visits, specialist contacts, clinic addresses, and prescription documents. | [`SettingsScreen.kt`](app/src/main/java/com/example/madicare/Setting/settings/SettingsScreen.kt) |
+| **📅 Daily Schedule** | **Home Dashboard** | Displays today's medicines grouped by schedule with real-time status (**Taken**, **Next**, **Upcoming**). Includes interactive weekly calendar date selector. | [`Home.kt`](app/src/main/java/com/example/madicare/UI/home/Home.kt), [`HomeViewmodel.kt`](app/src/main/java/com/example/madicare/UI/home/HomeViewmodel.kt) |
+| **💊 Medicine Management** | **My Medicines List** | View all stored medicines with status filters (**All**, **Active**, **Completed**) and pill count progress bars. | [`Mymedicine.kt`](app/src/main/java/com/example/madicare/UI/Medicines/Mymedicine.kt), [`MedicineViewmodel.kt`](app/src/main/java/com/example/madicare/UI/Medicines/MedicineViewmodel.kt) |
+| **➕ Custom Entry** | **Add / Edit Medicine** | Interactive form to enter medicine name, dosage, frequency, times of day, pill color, bottle graphics, and total pack count. | [`MedicineAdd.kt`](app/src/main/java/com/example/madicare/UI/Medicines/madicine_ADD/MedicineAdd.kt), [`MedicineViewmodel.kt`](app/src/main/java/com/example/madicare/UI/Medicines/madicine_ADD/MedicineViewmodel.kt) |
+| **🔎 Medicine Details** | **Detailed View** | Inspect remaining pill percentage, dosage instructions, schedule time, edit details, or delete medicine. | [`MedicineDetailsScreen.kt`](app/src/main/java/com/example/madicare/UI/MedicineDetails/MedicineDetailsScreen.kt), [`MedicineDetailsViewModel.kt`](app/src/main/java/com/example/madicare/UI/MedicineDetails/MedicineDetailsViewModel.kt) |
+| **🚨 Alarms & Notifications** | **Full-Screen Alarm** | Triggers loud looping ringtone with full-screen activity over lock screen. Provides **Taken ✅**, **Not Taken ❌**, and **Snooze 💤 (5m)** buttons. | [`AlarmActivity.kt`](app/src/main/java/com/example/madicare/UI/alarm/AlarmActivity.kt), [`MedicineAlarmReceiver.kt`](app/src/main/java/com/example/madicare/notification/MedicineAlarmReceiver.kt), [`MedicineAlarmScheduler.kt`](app/src/main/java/com/example/madicare/notification/MedicineAlarmScheduler.kt), [`NotificationHelper.kt`](app/src/main/java/com/example/madicare/notification/NotificationHelper.kt) |
+| **🧪 System Diagnostics** | **Reminder Test Hub** | Diagnostic tool to run instant alarm tests, background notification checks, and inspect execution logs in real-time. | [`ReminderTestScreen.kt`](app/src/main/java/com/example/madicare/UI/ReminderTest/ReminderTestScreen.kt), [`ReminderTestViewModel.kt`](app/src/main/java/com/example/madicare/UI/ReminderTest/ReminderTestViewModel.kt) |
+| **📊 Reports** | **Adherence Analytics** | Visual summary of overall dose compliance, taken vs missed history, and monthly adherence statistics. | [`Reportscreen.kt`](app/src/main/java/com/example/madicare/UI/report/Reportscreen.kt), [`ReportViewModel.kt`](app/src/main/java/com/example/madicare/UI/report/ReportViewModel.kt) |
+| **👨‍👩‍👧 Family Care** | **Family Members** | Manage family members' medication schedules and health tracking in one unified place. | [`Fmailymemeber.kt`](app/src/main/java/com/example/madicare/UI/familymemeber/Fmailymemeber.kt) |
+| **👤 Profile & Health Info** | **User Profile & Health** | Manage personal information, blood group, height, weight, known allergies, and existing medical conditions. | [`MyProfile.kt`](app/src/main/java/com/example/madicare/Setting/settings/Profile/MyProfile.kt), [`SettingsScreen.kt`](app/src/main/java/com/example/madicare/Setting/settings/SettingsScreen.kt) |
+| **🔐 Authentication** | **Login & Onboarding** | Welcome onboarding screens and user authentication flow. | [`Onbordingscren.kt`](app/src/main/java/com/example/madicare/UI/Onbordingscreen/Onbordingscren.kt), [`loginScreen.kt`](app/src/main/java/com/example/madicare/UI/loginScreen.kt) |
 
 ---
 
-## 🏗️ App Architecture & Data Flow
+## 🏗️ App Architecture & Complete Data Flow
 
-Madicare is built following Android's official **MVVM (Model-View-ViewModel)** architecture and **Unidirectional Data Flow (UDF)**.
+Madicare strictly follows Android's recommended architecture guidelines: **MVVM (Model-View-ViewModel)** combined with **Unidirectional Data Flow (UDF)** and **Repository Pattern**.
 
-### 📐 Overall Data Flow Diagram
+### 📐 Overall System Data Flow Diagram
 
 ```mermaid
 graph TD
-    A[📱 User UI - Jetpack Compose] -->|1. User Clicks Action e.g., Mark Taken| B[🧠 ViewModel]
-    B -->|2. Executes Business Logic & Coroutine| C[📦 MedicareRepository]
-    C -->|3. Calls Database Operations| D[🗄️ MedicareDao]
-    D -->|4. Updates SQLite Table| E[(💾 Room AppDatabase)]
-    E -.->|5. Real-time Reactive Flow Emission| D
-    D -.->|6. Flow emits updated data| C
-    C -.->|7. Flow emits updated list| B
-    B -.->|8. StateFlow updates State| A
+    A[📱 Jetpack Compose UI e.g., Home.kt / Mymedicine.kt] -->|1. User Interaction / Event| B[🧠 ViewModel e.g., HomeViewmodel.kt]
+    B -->|2. Invoke Suspend / Coroutine Function| C[📦 MedicareRepository]
+    C -->|3. Query / Mutation Request| D[🗄️ MedicareDao]
+    D -->|4. SQL Execution| E[(💾 Room AppDatabase / SQLite)]
+    E -.->|5. Reactive Flow Emission / SQLite Cursor| D
+    D -.->|6. Flow emits List / Entity| C
+    C -.->|7. Flow collected into StateFlow| B
+    B -.->|8. State Update _uiState.value| A
+    A -->|9. Recomposition & UI Render| A
 ```
 
-### 🔁 Plain Text Architecture Diagram
+### 🔄 Step-by-Step Data Flow Breakdown
 
-```
-+-------------------------------------------------------------------+
-|                            USER INTERFACE                         |
-|                     (Jetpack Compose Screens)                     |
-+----------------------------------+--------------------------------+
-                                   |  Sends User Actions
-                                   v  Observes UI State (StateFlow)
-+----------------------------------+--------------------------------+
-|                            VIEW MODEL                             |
-|             (HomeViewModel, MedicineDetailsViewModel, etc.)       |
-+----------------------------------+--------------------------------+
-                                   |  Calls Repository
-                                   v  Receives Reactive Data (Flow)
-+----------------------------------+--------------------------------+
-|                         MEDICARE REPOSITORY                       |
-|                      (Single Source of Truth)                     |
-+----------------------------------+--------------------------------+
-                                   |  Queries / Updates Data
-                                   v  
-+----------------------------------+--------------------------------+
-|                            ROOM DAO                               |
-|                     (Data Access Object Interface)                |
-+----------------------------------+--------------------------------+
-                                   |  SQL Queries
-                                   v  
-+----------------------------------+--------------------------------+
-|                         LOCAL ROOM DATABASE                       |
-|                         (SQLite AppDatabase)                      |
-+-------------------------------------------------------------------+
-```
+1. **User Action (UI Layer)**:
+   - The user performs an action on a Compose screen (e.g., clicks "Mark as Taken" on [`Home.kt`](app/src/main/java/com/example/madicare/UI/home/Home.kt) or adds a medicine on [`MedicineAdd.kt`](app/src/main/java/com/example/madicare/UI/Medicines/madicine_ADD/MedicineAdd.kt)).
+2. **ViewModel Processing**:
+   - The UI invokes a method on the corresponding ViewModel (e.g., [`HomeViewmodel.kt`](app/src/main/java/com/example/madicare/UI/home/HomeViewmodel.kt) or [`MedicineViewmodel.kt`](app/src/main/java/com/example/madicare/UI/Medicines/MedicineViewmodel.kt)).
+   - The ViewModel launches a coroutine (`viewModelScope.launch`) to execute the business logic off the main thread.
+3. **Repository Layer (Single Source of Truth)**:
+   - The ViewModel calls [`MedicareRepository.kt`](app/src/main/java/com/example/madicare/DATABASE/MedicareRepository.kt).
+   - The repository abstracts data sources (Room database) and handles data transformations.
+4. **DAO & Room Database**:
+   - The repository calls methods on [`DAO.kt`](app/src/main/java/com/example/madicare/DATABASE/DAO.kt).
+   - Room executes SQL queries against [`AppDatabase.kt`](app/src/main/java/com/example/madicare/DATABASE/AppDatabase.kt).
+5. **Reactive State Emission (Flow to StateFlow)**:
+   - Database queries return `kotlinx.coroutines.flow.Flow`.
+   - The repository and ViewModel collect these flows, converting them into Compose-compatible `StateFlow` (`_uiState.asStateFlow()`).
+6. **UI Rendering**:
+   - The Compose UI observes the `State` via `collectAsState()` and automatically recomposes to display the updated data.
 
 ---
 
-## ⚡ Hilt Dependency Injection (In Easy English)
+## ⚡ Hilt Dependency Injection Architecture
 
-### 💡 What is Hilt?
-Imagine you go to a coffee shop:
-- ❌ **Without Hilt (Manual Way)**: You have to grow coffee beans, roast them, buy a coffee machine, get milk from a farm, make the coffee yourself, and clean up.
-- ✅ **With Hilt (Automatic Delivery)**: You just order *"One Cappuccino please!"*, and Hilt brings the ready-to-drink coffee straight to your table!
+Madicare uses **Google Hilt** for compile-time dependency injection, eliminating boilerplate code for creating database instances, repositories, and ViewModels.
 
-In Android programming, **Hilt** is your **automatic object delivery service**. Instead of manually creating database instances, DAO objects, and repositories everywhere, Hilt creates them behind the scenes and injects them where needed.
-
----
-
-### 🛠️ How Hilt is wired in Madicare (Step-by-Step)
+### 🛠️ Hilt Wireup Hierarchy
 
 ```mermaid
 graph LR
-    SubApp[1. MadicareApplication @HiltAndroidApp] --> Module[2. DatabaseModule @Module @Provides]
-    Module --> Repo[3. MedicareRepository @Inject]
-    Repo --> VM[4. ViewModels @HiltViewModel]
-    VM --> Activity[5. MainActivity / UI @AndroidEntryPoint]
+    App[MadicareApplication @HiltAndroidApp] --> Mod[DatabaseModule @Module]
+    Mod --> DB[AppDatabase @Provides]
+    Mod --> DAO[MedicareDao @Provides]
+    DAO --> Repo[MedicareRepository @Inject]
+    Repo --> VM[ViewModels @HiltViewModel]
+    VM --> UI[@AndroidEntryPoint Activities & Composables]
 ```
 
-#### 1. **Application Class (`MadicareApplication.kt`)**
-Annotated with `@HiltAndroidApp`. This starts Hilt's dependency tree as soon as the app starts up.
-```kotlin
-@HiltAndroidApp
-class MadicareApplication : Application()
-```
-
-#### 2. **Hilt Module (`DatabaseModule.kt`)**
-Annotated with `@Module` and `@InstallIn(SingletonComponent::class)`. Tells Hilt *how* to build the database and DAO.
-```kotlin
-@Module
-@InstallIn(SingletonComponent::class)
-object DatabaseModule {
-
-    @Provides
-    @Singleton
-    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
-        return AppDatabase.getDatabase(context)
-    }
-
-    @Provides
-    fun provideMedicareDao(database: AppDatabase): MedicareDao {
-        return database.medicareDao()
-    }
-}
-```
-
-#### 3. **Repository (`MedicareRepository.kt`)**
-Annotated with `@Inject constructor(...)`. Tells Hilt: *"Please automatically give me the `MedicareDao` when creating this Repository."*
-```kotlin
-@Singleton
-class MedicareRepository @Inject constructor(
-    private val dao: MedicareDao
-)
-```
-
-#### 4. **ViewModel Injection (`HomeViewModel.kt`, etc.)**
-Annotated with `@HiltViewModel` and `@Inject constructor(...)`. Hilt automatically supplies the `MedicareRepository` into the ViewModel.
-```kotlin
-@HiltViewModel
-class HomeViewModel @Inject constructor(
-    private val repository: MedicareRepository
-) : ViewModel()
-```
-
-#### 5. **UI & Activity (`MainActivity.kt`, `AlarmActivity.kt`)**
-Annotated with `@AndroidEntryPoint`. Connects Hilt to the screen, allowing you to get a ViewModel in Compose with **1 line of code**:
-```kotlin
-val homeViewModel: HomeViewModel = hiltViewModel()
-```
+### Key DI Files:
+1. **[`MadicareApplication.kt`](app/src/main/java/com/example/madicare/MadicareApplication.kt)**:
+   - Annotated with `@HiltAndroidApp`, serving as the application-level dependency container.
+2. **[`DatabaseModule.kt`](app/src/main/java/com/example/madicare/DATABASE/HiltModules/DatabaseModule.kt)**:
+   - Annotated with `@Module` and `@InstallIn(SingletonComponent::class)`.
+   - Provides singleton instances of [`AppDatabase.kt`](app/src/main/java/com/example/madicare/DATABASE/AppDatabase.kt) and [`DAO.kt`](app/src/main/java/com/example/madicare/DATABASE/DAO.kt).
+3. **[`MedicareRepository.kt`](app/src/main/java/com/example/madicare/DATABASE/MedicareRepository.kt)**:
+   - Annotated with `@Singleton` and `@Inject constructor(private val dao: MedicareDao)`.
+4. **ViewModels**:
+   - Annotated with `@HiltViewModel` and `@Inject constructor(private val repository: MedicareRepository)`.
+5. **Activities & Entry Points**:
+   - [`MainActivity.kt`](app/src/main/java/com/example/madicare/MainActivity.kt) and [`AlarmActivity.kt`](app/src/main/java/com/example/madicare/UI/alarm/AlarmActivity.kt) are annotated with `@AndroidEntryPoint`.
 
 ---
 
-## 🔔 How the Alarm & Notification System Works
+## 🔔 Alarm, Broadcast & Notification System Flow
 
-Madicare includes an exact, reliable alarm system for medicine reminders, even when the app is closed or the device restarts.
+Madicare's alarm system guarantees that medication reminders trigger precisely at scheduled times, even if the device is locked, in Do Not Disturb mode, or restarted.
+
+### ⏱️ Alarm Trigger & Handling Sequence Diagram
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant App as Madicare App / Add Medicine
-    participant Scheduler as MedicineAlarmScheduler
+    participant AddScreen as MedicineAdd.kt
+    participant Scheduler as MedicineAlarmScheduler.kt
     participant AM as Android AlarmManager
-    participant Receiver as MedicineAlarmReceiver
-    participant Notif as NotificationHelper & AlarmActivity
-    participant DB as Room Database
+    participant Receiver as MedicineAlarmReceiver.kt
+    participant Helper as NotificationHelper.kt
+    participant AlarmAct as AlarmActivity.kt
+    participant DB as AppDatabase / DAO
 
-    App->>Scheduler: scheduleMedicineAlarm(time)
-    Scheduler->>AM: setAlarmClock(triggerTime, PendingIntent)
-    Note over AM: Time Reached!
-    AM->>Receiver: Broadcast Action
-    Receiver->>Notif: showMedicineNotification() & launch AlarmActivity
-    Note over Notif: Loud Ringtone & Full Screen
-    Notif->>Receiver: User clicks "Taken ✅"
-    Receiver->>DB: markMedicineAsTaken(id) & update remaining tablets
-    Receiver->>Notif: stopAlarmSound() & cancelNotification()
+    AddScreen->>Scheduler: scheduleAlarm(medicineId, triggerTime)
+    Scheduler->>AM: setAlarmClock(triggerTime, pendingIntent)
+    Note over AM: Device reaches scheduled time
+    AM->>Receiver: onReceive() Broadcast Trigger
+    Receiver->>Helper: showFullScreenNotification()
+    Receiver->>AlarmAct: Launch FullScreen Intent (Over LockScreen)
+    Note over AlarmAct: Play Looping Alarm Sound & Vibrate
+    AlarmAct->>Receiver: User clicks "Taken ✅"
+    Receiver->>DB: updatePillCount() & markAsTaken()
+    Receiver->>Helper: stopAlarmSound() & cancelNotification()
 ```
 
-### Key Notification Components
-1. **`MedicineAlarmScheduler.kt`**: Uses Android's `AlarmManager.setAlarmClock()` to set high-precision exact alarms. Handles pre-reminders and snooze intervals (e.g. 5 minutes).
-2. **`MedicineAlarmReceiver.kt`**: Listens for system alarms, phone reboots (`BOOT_COMPLETED`), and notification button actions (**Taken**, **Not Taken**, **Snooze**).
-3. **`NotificationHelper.kt`**: Creates high-priority notification channels (`IMPORTANCE_HIGH`), plays looping alarm ringtones, and launches full-screen intents.
-4. **`AlarmActivity.kt`**: Full-screen dialog that pops up over the lock screen (`turnScreenOn`, `showWhenLocked`) with sound controls and response buttons.
+### Key Alarm & Notification Files:
+1. **[`MedicineAlarmScheduler.kt`](app/src/main/java/com/example/madicare/notification/MedicineAlarmScheduler.kt)**:
+   - Uses `AlarmManager.setAlarmClock()` to schedule exact, high-priority system alarms.
+   - Manages repeating alarms and snooze intents.
+2. **[`MedicineAlarmReceiver.kt`](app/src/main/java/com/example/madicare/notification/MedicineAlarmReceiver.kt)**:
+   - Extends `BroadcastReceiver`.
+   - Handles incoming alarm broadcasts and device reboot (`BOOT_COMPLETED`) events to reschedule active alarms.
+   - Handles notification action clicks (**Taken**, **Snooze**, **Dismiss**).
+3. **[`NotificationHelper.kt`](app/src/main/java/com/example/madicare/notification/NotificationHelper.kt)**:
+   - Creates high-priority notification channels (`IMPORTANCE_HIGH`) with custom sound and vibration.
+   - Manages ringtone playback (`RingtoneManager`).
+4. **[`AlarmActivity.kt`](app/src/main/java/com/example/madicare/UI/alarm/AlarmActivity.kt)**:
+   - Full-screen interactive alarm window that wakes up the device and displays over the lock screen (`turnScreenOn`, `showWhenLocked`).
 
 ---
 
-## 🗄️ Database Architecture (Room DB)
+## 🗄️ Database Architecture & Schema (Room DB)
 
-Madicare uses **Room Database** (SQLite abstraction) with **6 key tables**:
+Madicare uses **Room Database** (`AppDatabase.kt`) with SQLite persistence, exposing data via reactive Coroutines `Flow`.
+
+### 🗃️ Entity Relationship Diagram
 
 ```mermaid
 erDiagram
-    ProfileEntity ||--o{ medicine_details : owns
-    ProfileEntity ||--o{ HealthInfoEntity : has
-    ProfileEntity ||--o{ DoctorVisitEntity : attends
-    
     medicine_details {
         long mediId PK
-        long userId FK
         string medicineName
         string dosageForm
         int totalTabletsInPack
         int remainingTablets
         string time
         boolean isTaken
+        string color
     }
 
-    ProfileEntity {
+    Profile_details {
         long id PK
         string person_Frist_nameval
         string person_Last_name
@@ -221,7 +176,7 @@ erDiagram
         string emailaddress
     }
 
-    HealthInfoEntity {
+    health_info {
         long userId PK
         string bloodGroup
         string height
@@ -229,22 +184,22 @@ erDiagram
         string knownAllergies
     }
 
-    DoctorVisitEntity {
+    doctor_visits {
         long visitId PK
-        long userId FK
         string drName
         string specialization
         long visitDate
+        string clinicAddress
     }
 
-    TestResultEntity {
+    test_results {
         string testId PK
         string testName
         string status
         long executionTime
     }
 
-    ReminderEventLogEntity {
+    reminder_event_logs {
         long id PK
         long timestamp
         string eventType
@@ -253,78 +208,99 @@ erDiagram
     }
 ```
 
-### Table Overview
-1. **`medicine_details`**: Stores medicine names, strength, dosage format, time schedules, bottle colors, remaining pills, and taken status.
-2. **`Profile_details`**: Stores user profile details (first name, last name, phone, email, avatar).
-3. **`health_info`**: Stores health metrics like blood group, height, weight, and allergies.
-4. **`doctor_visits`**: Stores doctor appointment records, clinic addresses, contact details, and prescription notes.
-5. **`test_results`**: Records results from the in-app System Diagnostic Test Hub.
-6. **`reminder_event_logs`**: Logs all system alarm events for debugging notification performance.
+### Key Database Files:
+1. **[`AppDatabase.kt`](app/src/main/java/com/example/madicare/DATABASE/AppDatabase.kt)**: Room database definition defining entities and migration strategies.
+2. **[`DAO.kt`](app/src/main/java/com/example/madicare/DATABASE/DAO.kt)**: Data Access Object containing SQL queries (`@Query`, `@Insert`, `@Update`, `@Delete`) returning `Flow` and suspend functions.
+3. **[`database.kt`](app/src/main/java/com/example/madicare/DATABASE/database.kt)**: Contains data entity definitions (`MedicineEntity`, `ProfileEntity`, `HealthInfoEntity`, `DoctorVisitEntity`, etc.).
+4. **[`MedicareRepository.kt`](app/src/main/java/com/example/madicare/DATABASE/MedicareRepository.kt)**: Central repository bridging DAO data sources with ViewModels.
 
 ---
 
-## 📱 Screens & User Workflows
+## 📱 Screens & Detailed Code Component Mapping
+
+Here is the complete mapping of user screens, navigation routes, ViewModels, and underlying files:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                              MAIN NAVIGATION                           │
+│                        MAIN NAVIGATION (MainScreen.kt)                 │
 ├──────────────┬──────────────────┬──────────────┬────────┬──────────────┤
-│  📅 Home     │  💊 My Medicines │  📊 Reports  │ 🧪 Test│  ⚙️ Settings  │
+│  📅 Home     │  💊 My Medicines │  📊 Reports  │ 👨‍👩‍👧 Family│  ⚙️ More/Set │
 └──────┬───────┴────────┬─────────┴──────┬───────┴───┬────┴──────┬───────┘
        │                │                │           │           │
        ▼                ▼                ▼           ▼           ▼
-  Daily Schedule   Medicine Cards   Adherence    Diagnostic   Profile, Health
-  & Calendar Date   & Fill Progress  Statistics   Test Suite   & Doctor Visits
-  Selector         & Add Medicine                & Event Logs  Management
+   Home.kt          Mymedicine.kt    Reportscreen.kt Family...   SettingsScreen.kt
+   HomeViewmodel    MedicineViewmodel ReportViewModel Fmailymemeber MyProfile.kt
 ```
 
-1. **Home Screen (`Home.kt`)**: Quick glance at today's schedule. Mark dose as taken directly from card.
-2. **My Medicines (`Mymedicine.kt`)**: Manage medicine inventory. Filter by **Active**, **Completed**, or **All**.
-3. **Add Medicine (`MedicineAdd.kt`)**: Custom setup wizard for adding new pills, strength, schedule times, bottle icon, and pill colors.
-4. **Medicine Details (`MedicineDetailsScreen.kt`)**: Displays total pack progress bar, scheduled times, notes, edit, and delete options.
-5. **Alarm Screen (`AlarmActivity.kt`)**: High-priority alarm display when a reminder triggers.
-6. **System Diagnostics (`ReminderTestScreen.kt`)**: Tests exact alarm permissions, notification channels, and trigger latency.
-7. **Reports (`Reportscreen.kt`)**: Analyzes medicine adherence trends.
-8. **Settings & Profile (`SettingsScreen.kt`, `MyProfile.kt`)**: Profile edits, health conditions, and doctor appointment tracking.
+### 1. Navigation & Shell Files
+- **[`MainActivity.kt`](app/src/main/java/com/example/madicare/MainActivity.kt)**: App entry point, sets up window themes and Hilt `@AndroidEntryPoint`.
+- **[`MainScreen.kt`](app/src/main/java/com/example/madicare/Navigation/MainScreen.kt)**: Hosts bottom navigation bar and Jetpack Navigation `NavHost`.
+- **[`bottombar.kt`](app/src/main/java/com/example/madicare/Navigation/bottombar.kt)**: Defines navigation routes (`Screen` sealed class) and floating custom bottom bar.
+
+### 2. Feature Screens & ViewModels
+- **Home Feature**:
+  - UI: [`Home.kt`](app/src/main/java/com/example/madicare/UI/home/Home.kt)
+  - ViewModel: [`HomeViewmodel.kt`](app/src/main/java/com/example/madicare/UI/home/HomeViewmodel.kt)
+- **Medicines List Feature**:
+  - UI: [`Mymedicine.kt`](app/src/main/java/com/example/madicare/UI/Medicines/Mymedicine.kt)
+  - ViewModel: [`MedicineViewmodel.kt`](app/src/main/java/com/example/madicare/UI/Medicines/MedicineViewmodel.kt)
+- **Add / Edit Medicine Feature**:
+  - UI: [`MedicineAdd.kt`](app/src/main/java/com/example/madicare/UI/Medicines/madicine_ADD/MedicineAdd.kt)
+  - ViewModel: [`MedicineViewmodel.kt`](app/src/main/java/com/example/madicare/UI/Medicines/madicine_ADD/MedicineViewmodel.kt)
+- **Medicine Details Feature**:
+  - UI: [`MedicineDetailsScreen.kt`](app/src/main/java/com/example/madicare/UI/MedicineDetails/MedicineDetailsScreen.kt) & [`medicineDetails.kt`](app/src/main/java/com/example/madicare/UI/medicineDetails/medicineDetails.kt)
+  - ViewModel: [`MedicineDetailsViewModel.kt`](app/src/main/java/com/example/madicare/UI/MedicineDetails/MedicineDetailsViewModel.kt) & [`MedicineDeatils_Viewemodel.kt`](app/src/main/java/com/example/madicare/UI/medicineDetails/MedicineDeatils_Viewemodel.kt)
+- **Reports & Adherence Feature**:
+  - UI: [`Reportscreen.kt`](app/src/main/java/com/example/madicare/UI/report/Reportscreen.kt)
+  - ViewModel: [`ReportViewModel.kt`](app/src/main/java/com/example/madicare/UI/report/ReportViewModel.kt)
+- **Family Care Feature**:
+  - UI: [`Fmailymemeber.kt`](app/src/main/java/com/example/madicare/UI/familymemeber/Fmailymemeber.kt)
+- **Settings & Profile Feature**:
+  - UI: [`SettingsScreen.kt`](app/src/main/java/com/example/madicare/Setting/settings/SettingsScreen.kt), [`MyProfile.kt`](app/src/main/java/com/example/madicare/Setting/settings/Profile/MyProfile.kt)
+- **Diagnostic Test Center**:
+  - UI: [`ReminderTestScreen.kt`](app/src/main/java/com/example/madicare/UI/ReminderTest/ReminderTestScreen.kt)
+  - ViewModel: [`ReminderTestViewModel.kt`](app/src/main/java/com/example/madicare/UI/ReminderTest/ReminderTestViewModel.kt)
+- **Alarm Alert Activity**:
+  - UI: [`AlarmScreen.kt`](app/src/main/java/com/example/madicare/UI/alarm/AlarmScreen.kt)
+  - Activity: [`AlarmActivity.kt`](app/src/main/java/com/example/madicare/UI/alarm/AlarmActivity.kt)
+- **Authentication & Onboarding**:
+  - UI: [`loginScreen.kt`](app/src/main/java/com/example/madicare/UI/loginScreen.kt), [`Onbordingscren.kt`](app/src/main/java/com/example/madicare/UI/Onbordingscreen/Onbordingscren.kt)
 
 ---
 
 ## 🛠️ Tech Stack & Libraries
 
-| Technology / Library | Usage in Madicare |
+| Library / Tool | Purpose in Madicare |
 | :--- | :--- |
-| **[Kotlin](https://kotlinlang.org/)** | 100% Kotlin codebase |
-| **[Jetpack Compose](https://developer.android.com/jetpack/compose)** | Modern declarative UI framework |
-| **[Material 3](https://m3.material.io/)** | Design components, dynamic colors, cards, and bottom sheets |
-| **[Hilt / Dagger](https://developer.android.com/training/dependency-injection/hilt-android)** | Automated dependency injection |
-| **[Room Database](https://developer.android.com/training/data-storage/room)** | Local SQLite data persistence |
-| **[Coroutines & Flow](https://kotlinlang.org/docs/coroutines-overview.html)** | Async background tasks & real-time reactive streams |
-| **[Jetpack Navigation](https://developer.android.com/guide/navigation)** | Single-activity screen routing with `NavHost` |
-| **[Android AlarmManager](https://developer.android.com/training/scheduling/alarms)** | System exact alarm scheduling |
+| **Kotlin** | 100% modern statically typed language |
+| **Jetpack Compose** | Declarative native UI toolkit |
+| **Material 3** | Design components, color schemes, cards, and typography |
+| **Google Hilt** | Compile-time dependency injection |
+| **Room Database** | Type-safe SQLite persistence with Flow support |
+| **Coroutines & Flow** | Asynchronous operations and reactive streams |
+| **Jetpack Navigation Compose** | Single-activity screen routing and deep linking |
+| **Android AlarmManager** | Precise exact alarm scheduling |
 
 ---
 
 ## 🚀 How to Build & Run the App
 
 ### Prerequisites
-- **Android Studio**: Ladybug / Jellyfish or newer.
-- **JDK**: JDK 11 (configured in Gradle settings).
+- **Android Studio** (Ladybug, Jellyfish, or newer).
+- **JDK 11** or higher.
 - **Minimum SDK**: API 24 (Android 7.0 Nougat).
 - **Target SDK**: API 37.
 
 ### Step-by-Step Instructions
-1. **Clone or Open the Project**:
-   - Open **Android Studio**.
-   - Select **File > Open** and choose the `Madicare` root folder.
-2. **Sync Project with Gradle Files**:
-   - Allow Gradle to download dependencies automatically.
-3. **Select Target Device**:
-   - Launch an Android Emulator or connect a physical Android device via USB debugging.
-4. **Run Application**:
-   - Press **`Shift + F10`** or click the green **Play (▶️)** button in Android Studio.
-5. **Permissions**:
-   - Grant **Notification permission** (`POST_NOTIFICATIONS`) and **Exact Alarm permission** (`SCHEDULE_EXACT_ALARM`) when prompted for full alarm functionality.
+1. **Open Project**:
+   - Open Android Studio, select **File > Open**, and choose the `/home/vishal/Android_projects/Madicare` root directory.
+2. **Sync Gradle**:
+   - Allow Android Studio to sync Gradle files and download required dependencies.
+3. **Run on Device / Emulator**:
+   - Connect a physical Android device or start an Android Emulator.
+   - Click the green **Run (▶️)** button in Android Studio or press `Shift + F10`.
+4. **Runtime Permissions**:
+   - Grant **Notifications** (`POST_NOTIFICATIONS`) and **Exact Alarms** (`SCHEDULE_EXACT_ALARM`) when prompted to enable reliable full-screen alarm reminders.
 
 ---
-
-*Developed for reliable, easy daily health management.* 💊
+*Developed with ❤️ for reliable health and medicine management.* 💊

@@ -88,7 +88,7 @@ import java.util.Date
 private val HmMist = HomeMist
 private val HmTint = HomeTint
 private val HmTintDeep = HomeTintDeep
-private val HmDeep = HomeDeep
+val HmDeep = HomeDeep
 private val HmTeal = HomeTeal
 private val HmAmber = HomeAmber
 private val HmAmberText = HomeAmberText

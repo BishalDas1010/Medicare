@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.madicare.UI.home.HmDeep
 import com.example.madicare.ui.theme.*
 
 // ==========================================
@@ -179,10 +181,8 @@ fun FamilyCareScreen(
         Modifier
             .fillMaxSize()
             .background(FMist)
-            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(top = 8.dp, bottom = 32.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 130.dp)
     ) {
         // top bar
         Row(
@@ -198,9 +198,9 @@ fun FamilyCareScreen(
                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = FDeep,
                 modifier = Modifier.weight(1f)
             )
-//            CircleIconButton(onClick = onAddClick, background = FTeal) {
-//                Icon(Icons.Filled.Add, "Add member", tint = Color.White, modifier = Modifier.size(24.dp))
-//            }
+            Icon(Icons.Outlined.Settings, "Settings",
+
+                tint = HmDeep, modifier = Modifier.size(22.dp))
         }
 
         Spacer(Modifier.height(26.dp))
@@ -340,10 +340,8 @@ fun MemberStatusScreen(
         Modifier
             .fillMaxSize()
             .background(FMist)
-            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(top = 8.dp, bottom = 32.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 130.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircleIconButton(onClick = onBack) {
