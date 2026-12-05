@@ -45,8 +45,8 @@ interface MedicareDao {
     @Query("UPDATE Medicine_details SET remainingTablets = :remaining WHERE mediId = :medicineId")
     suspend fun updateRemainingTablets(medicineId: Long, remaining: Int)
 
-    @androidx.room.Delete
-    suspend fun deleteMedicine(medicine: medicine_details)
+    @Query("DELETE FROM Medicine_details WHERE mediId = :medicineId")
+    suspend fun deleteMedicine(medicineId: Long)
 
     // --- Test Results ---
     @Query("SELECT * FROM test_results")

@@ -1,18 +1,26 @@
 package com.example.madicare.DATABASE
 
+import com.example.madicare.encryption.EncryptionManager
+import com.example.madicare.encryption.mapper.toDecrypted
+import com.example.madicare.encryption.mapper.toEncrypted
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class MedicareRepository @Inject constructor(
-    private val dao: MedicareDao
+    private val dao: MedicareDao,
+    private val encryptionManager: EncryptionManager
 ) {
     private val currentUserId = 1L // Hardcoded for now
 
     val userProfile: Flow<ProfileEntity?> = dao.getProfile(currentUserId)
+        .map { profile -> profile?.toDecrypted(encryptionManager) }
+
     val medicines: Flow<List<medicine_details>> = dao.getMedicines(currentUserId)
+        .map { list -> list.map { it.toDecrypted(encryptionManager) } }
 
     // WHY: We pass the ID to efficiently update just the 'isTaken' column in the database.
     suspend fun markMedicineAsTaken(medicineId: Long) {
@@ -34,18 +42,23 @@ class MedicareRepository @Inject constructor(
                     person_Last_name = "",
                     phoneNumber = "",
                     emailaddress = ""
-                )
+                ).toEncrypted(encryptionManager)
             )
         }
-        return dao.insertMedicine(medicine)
+        val encryptedMedicine = medicine.toEncrypted(encryptionManager)
+        return dao.insertMedicine(encryptedMedicine)
     }
 
-    // WHAT: Fixed the typo from 'delateMedicine' to 'deleteMedicine'
     suspend fun deleteMedicine(medicine: medicine_details) {
-        dao.deleteMedicine(medicine = medicine)
+        dao.deleteMedicine(medicine.mediId)
     }
 
-    // --- Testing & Event Logging ---
+    // --- Testing & Encryption Verification ---
+    suspend fun insertProfile(profile: ProfileEntity) {
+        dao.insertProfile(profile.toEncrypted(encryptionManager))
+    }
+
+    // --- Test Results ---
     val testResults: Flow<List<TestResultEntity>> = dao.getAllTestResults()
     val eventLogs: Flow<List<ReminderEventLogEntity>> = dao.getAllReminderEventLogs()
 
