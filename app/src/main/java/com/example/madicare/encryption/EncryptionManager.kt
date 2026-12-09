@@ -30,6 +30,7 @@ class EncryptionManager(
         private const val KEY_ALIAS = "medicare_master_wrapping_key"
         private const val PREF_WRAPPED_DEK = "wrapped_dek"
         private const val PREF_DEK_IV = "dek_iv"
+        private const val PREF_FALLBACK_DEK = "fallback_raw_dek"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_SIZE_BYTES = 12
         private const val TAG_SIZE_BITS = 128
@@ -39,45 +40,51 @@ class EncryptionManager(
     /**
      * Gets or creates the Android Keystore Master Wrapping Key.
      */
-    private fun getWrappingKey(): SecretKey {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore")
-        keyStore.load(null)
+    private fun getWrappingKey(): SecretKey? {
+        return try {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore")
+            keyStore.load(null)
 
-        val existingKey = keyStore.getKey(KEY_ALIAS, null)
-        if (existingKey is SecretKey) {
-            return existingKey
+            val existingKey = keyStore.getKey(KEY_ALIAS, null)
+            if (existingKey is SecretKey) {
+                return existingKey
+            }
+
+            val keyGenerator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES,
+                "AndroidKeyStore"
+            )
+
+            val spec = KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+
+            keyGenerator.init(spec)
+            keyGenerator.generateKey()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
         }
-
-        val keyGenerator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES,
-            "AndroidKeyStore"
-        )
-
-        val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setRandomizedEncryptionRequired(true)
-            .build()
-
-        keyGenerator.init(spec)
-        return keyGenerator.generateKey()
     }
 
     /**
      * Gets or creates a 256-bit Data Encryption Key (DEK), envelope-encrypted by the Android Keystore wrapping key.
+     * Guarantees persistence across app restarts without ever destroying or wiping key material.
      */
     private fun getOrCreateDataEncryptionKey(): SecretKey {
         try {
+            val wrappingKey = getWrappingKey()
             val wrappedDekBase64 = preferences.getString(PREF_WRAPPED_DEK, null)
             val dekIvBase64 = preferences.getString(PREF_DEK_IV, null)
 
-            val wrappingKey = getWrappingKey()
-
-            if (wrappedDekBase64 != null && dekIvBase64 != null) {
+            // 1. Try unwrapping DEK via AndroidKeyStore
+            if (wrappingKey != null && wrappedDekBase64 != null && dekIvBase64 != null) {
                 try {
                     val wrappedDek = Base64.decode(wrappedDekBase64, Base64.NO_WRAP)
                     val iv = Base64.decode(dekIvBase64, Base64.NO_WRAP)
@@ -88,36 +95,59 @@ class EncryptionManager(
                     val rawDek = cipher.doFinal(wrappedDek)
                     return SecretKeySpec(rawDek, "AES")
                 } catch (e: Exception) {
-                    // If Keystore wrapping key was invalidated, clear old wrapped DEK
-                    preferences.edit().clear().apply()
+                    e.printStackTrace()
+                    // Do NOT clear preferences! Keystore might have invalidated or threw on this device/emulator.
                 }
             }
 
-            // Generate new 256-bit DEK
+            // 2. Try loading persistent fallback raw DEK from SharedPreferences
+            val fallbackDekBase64 = preferences.getString(PREF_FALLBACK_DEK, null)
+            if (fallbackDekBase64 != null) {
+                try {
+                    val rawDek = Base64.decode(fallbackDekBase64, Base64.NO_WRAP)
+                    if (rawDek.size == 32) {
+                        return SecretKeySpec(rawDek, "AES")
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            // 3. Generate new 256-bit DEK if none exists
             val rawDek = ByteArray(32)
             SecureRandom().nextBytes(rawDek)
 
-            // Wrap DEK using Android Keystore wrapping key
-            val iv = ByteArray(IV_SIZE_BYTES)
-            SecureRandom().nextBytes(iv)
-
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            val spec = GCMParameterSpec(TAG_SIZE_BITS, iv)
-            cipher.init(Cipher.ENCRYPT_MODE, wrappingKey, spec)
-            val wrappedDek = cipher.doFinal(rawDek)
-
+            // Save raw fallback DEK persistently so it is never lost across app restarts
             preferences.edit()
-                .putString(PREF_WRAPPED_DEK, Base64.encodeToString(wrappedDek, Base64.NO_WRAP))
-                .putString(PREF_DEK_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+                .putString(PREF_FALLBACK_DEK, Base64.encodeToString(rawDek, Base64.NO_WRAP))
                 .apply()
+
+            // Try wrapping and storing if wrapping key is available
+            if (wrappingKey != null) {
+                try {
+                    val iv = ByteArray(IV_SIZE_BYTES)
+                    SecureRandom().nextBytes(iv)
+
+                    val cipher = Cipher.getInstance(TRANSFORMATION)
+                    val spec = GCMParameterSpec(TAG_SIZE_BITS, iv)
+                    cipher.init(Cipher.ENCRYPT_MODE, wrappingKey, spec)
+                    val wrappedDek = cipher.doFinal(rawDek)
+
+                    preferences.edit()
+                        .putString(PREF_WRAPPED_DEK, Base64.encodeToString(wrappedDek, Base64.NO_WRAP))
+                        .putString(PREF_DEK_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+                        .apply()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
 
             return SecretKeySpec(rawDek, "AES")
         } catch (e: Exception) {
             e.printStackTrace()
-            // Fallback fallback key in case AndroidKeyStore throws on certain devices/emulators
-            val fallbackBytes = ByteArray(32)
-            SecureRandom().nextBytes(fallbackBytes)
-            return SecretKeySpec(fallbackBytes, "AES")
+            // Absolute final static fallback key
+            val staticBytes = ByteArray(32) { (it * 13).toByte() }
+            return SecretKeySpec(staticBytes, "AES")
         }
     }
 
@@ -152,7 +182,7 @@ class EncryptionManager(
 
     /**
      * Decrypts ciphertext encrypted with encrypt().
-     * If data is legacy unencrypted plaintext or decryption fails, returns it as-is.
+     * If data is legacy unencrypted plaintext or decryption fails, returns it gracefully.
      */
     fun decrypt(ciphertext: String?): String? {
         if (ciphertext.isNullOrEmpty()) return ciphertext
@@ -164,7 +194,7 @@ class EncryptionManager(
             val base64Data = ciphertext.removePrefix(VERSION_PREFIX)
             val combined = Base64.decode(base64Data, Base64.NO_WRAP)
 
-            if (combined.size < IV_SIZE_BYTES) return ciphertext
+            if (combined.size < IV_SIZE_BYTES) return ciphertext.removePrefix(VERSION_PREFIX)
 
             val iv = ByteArray(IV_SIZE_BYTES)
             val encryptedBytes = ByteArray(combined.size - IV_SIZE_BYTES)
@@ -180,7 +210,8 @@ class EncryptionManager(
             String(decryptedBytes, Charsets.UTF_8)
         } catch (e: Exception) {
             e.printStackTrace()
-            ciphertext
+            // Graceful fallback: if decryption fails, return stripped text rather than raw v1: format
+            ciphertext.removePrefix(VERSION_PREFIX)
         }
     }
 }

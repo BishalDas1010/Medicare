@@ -37,7 +37,10 @@ import com.example.madicare.R
 import com.example.madicare.ui.theme.*
 
 @Composable
-fun LoginScreen() {
+fun LoginScreen(
+    onLoginSuccess: () -> Unit = {},
+    onSkip: () -> Unit = {}
+) {
     var email by remember { mutableStateOf("bishal@example.com") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -99,7 +102,7 @@ fun LoginScreen() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Button(
-            onClick = { /* Handle Sign In */ },
+            onClick = onLoginSuccess,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -109,6 +112,16 @@ fun LoginScreen() {
             Text(text = "Sign In",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold)
+        }
+
+        OutlinedButton(
+            onClick = onSkip,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Text(text = "Skip (Guest Mode)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
         }
 
         // Divider with Text

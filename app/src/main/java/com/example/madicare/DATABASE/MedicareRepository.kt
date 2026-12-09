@@ -1,5 +1,6 @@
 package com.example.madicare.DATABASE
 
+import android.content.Context
 import com.example.madicare.encryption.EncryptionManager
 import com.example.madicare.encryption.mapper.toDecrypted
 import com.example.madicare.encryption.mapper.toEncrypted
@@ -51,6 +52,18 @@ class MedicareRepository @Inject constructor(
 
     suspend fun deleteMedicine(medicine: medicine_details) {
         dao.deleteMedicine(medicine.mediId)
+    }
+
+    suspend fun clearAllAppData(context: Context) {
+        dao.clearAllMedicines()
+        dao.clearAllProfiles()
+        dao.clearAllHealthInfo()
+        dao.clearAllDoctorVisits()
+        dao.clearTestResults()
+        dao.clearEventLogs()
+
+        context.getSharedPreferences("medicare_secure_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("app_lock_prefs", Context.MODE_PRIVATE).edit().clear().apply()
     }
 
     // --- Testing & Encryption Verification ---

@@ -61,7 +61,9 @@ import androidx.compose.ui.unit.sp
 import com.example.madicare.R
 
 @Composable
-fun MyProfile() {
+fun MyProfile(
+    onBackClick: () -> Unit = {}
+) {
     // Colors matching the design
     val primaryGreen = Color(0xFF267A5B)
     val textColor = Color(0xFF1E1E1E)
@@ -96,7 +98,7 @@ fun MyProfile() {
                         tint = textColor,
                         modifier = Modifier
                             .size(24.dp)
-                            .clickable { /* Handle back */ }
+                            .clickable(onClick = onBackClick)
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(

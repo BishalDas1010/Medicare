@@ -48,6 +48,18 @@ interface MedicareDao {
     @Query("DELETE FROM Medicine_details WHERE mediId = :medicineId")
     suspend fun deleteMedicine(medicineId: Long)
 
+    @Query("DELETE FROM medicine_details")
+    suspend fun clearAllMedicines()
+
+    @Query("DELETE FROM profile_details")
+    suspend fun clearAllProfiles()
+
+    @Query("DELETE FROM health_info")
+    suspend fun clearAllHealthInfo()
+
+    @Query("DELETE FROM doctor_visits")
+    suspend fun clearAllDoctorVisits()
+
     // --- Test Results ---
     @Query("SELECT * FROM test_results")
     fun getAllTestResults(): Flow<List<TestResultEntity>>

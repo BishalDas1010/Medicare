@@ -52,7 +52,8 @@ class MedicineAlarmScheduler @Inject constructor(
         // 1. Schedule Pre-reminder if provided
         preReminderMs?.let { preTime ->
             if (preTime > System.currentTimeMillis()) {
-                val preIntent = Intent(context, MedicineAlarmReceiver::class.java).apply {
+                val preIntent = Intent(context,
+                    MedicineAlarmReceiver::class.java).apply {
                     action = ACTION_PRE_REMINDER
                     putExtra("MEDICINE_ID", medicineId)
                     putExtra("MEDICINE_NAME", medicineName)

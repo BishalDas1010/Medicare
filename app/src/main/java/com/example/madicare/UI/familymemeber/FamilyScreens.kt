@@ -1,11 +1,7 @@
 package com.example.madicare.UI.familymemeber
 
-
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,13 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,14 +33,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.madicare.UI.home.HmDeep
 import com.example.madicare.ui.theme.*
 
 // ==========================================
-// COLORS (same palette as Home screen)
+// COLORS
 // ==========================================
 private val FMist = HomeMist
 private val FTint = HomeTint
@@ -61,42 +53,6 @@ private val FAmber = HomeAmber
 private val FAmberText = HomeAmberText
 private val FSoft = FDeep.copy(alpha = 0.58f)
 private val FRed = Color(0xFFE5484D)
-
-// ==========================================
-// MODELS  (replace with your Data package / Firebase / Room models)
-// ==========================================
-data class FamilyMember(
-    val id: String,
-    val name: String,
-    val relation: String,          // "You - Patient", "Family Member"
-    val sharingOn: Boolean = false, // patient: shares data
-    val notificationsOn: Boolean = false, // family: receives alerts
-    val avatarRes: Int? = null     // optional drawable, else initials are shown
-)
-
-enum class DoseStatus { TAKEN, WAITING, MISSED }
-
-data class MemberDose(
-    val name: String,
-    val frequency: String,
-    val time: String,
-    val status: DoseStatus
-)
-
-data class MedicineStock(
-    val name: String,
-    val left: Int,
-    val total: Int
-) {
-    val percent: Int get() = if (total == 0) 0 else (left * 100) / total
-}
-
-data class MemberStatusUiState(
-    val member: FamilyMember,
-    val dateText: String,
-    val doses: List<MemberDose>,
-    val stocks: List<MedicineStock>
-)
 
 // ==========================================
 // HELPERS
@@ -166,10 +122,37 @@ private fun SectionTitle(text: String) {
 }
 
 // ==========================================
-// SCREEN 1: FAMILY CARE
+// SCREEN 1: FAMILY CARE (Stateful Route)
 // ==========================================
 @Composable
 fun FamilyCareScreen(
+    viewModel: FamilyViewModel = viewModel(),
+    onBack: () -> Unit = {},
+    onAddClick: () -> Unit = {},
+    onInviteClick: () -> Unit = {},
+    onMemberClick: (String) -> Unit = {},
+    onMemberMenuClick: (String) -> Unit = {}
+) {
+    val members by viewModel.members.collectAsState()
+
+    FamilyCareContent(
+        members = members,
+        onBack = onBack,
+        onAddClick = onAddClick,
+        onInviteClick = onInviteClick,
+        onMemberClick = { id ->
+            viewModel.onMemberSelected(id)
+            onMemberClick(id)
+        },
+        onMemberMenuClick = onMemberMenuClick
+    )
+}
+
+// ==========================================
+// SCREEN 1: FAMILY CARE (Stateless UI)
+// ==========================================
+@Composable
+fun FamilyCareContent(
     members: List<FamilyMember>,
     onBack: () -> Unit = {},
     onAddClick: () -> Unit = {},
@@ -198,39 +181,43 @@ fun FamilyCareScreen(
                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = FDeep,
                 modifier = Modifier.weight(1f)
             )
-            Icon(Icons.Outlined.Settings, "Settings",
-
-                tint = HmDeep, modifier = Modifier.size(22.dp))
+            Icon(Icons.Outlined.Settings, "Settings", tint = HmDeep, modifier = Modifier.size(22.dp))
         }
 
         Spacer(Modifier.height(26.dp))
         SectionTitle("Connected Members")
         Spacer(Modifier.height(12.dp))
 
-        members.forEach { member ->
-            MemberCard(
-                member = member,
-                onClick = { onMemberClick(member.id) },
-                onMenuClick = { onMemberMenuClick(member.id) }
-            )
-            Spacer(Modifier.height(12.dp))
-        }
+        if (members.isEmpty()) {
+            // SHOW EMPTY STATE
+            EmptyFamilyState(onAddClick = onAddClick)
+        } else {
+            // SHOW MEMBER LIST
+            members.forEach { member ->
+                MemberCard(
+                    member = member,
+                    onClick = { onMemberClick(member.id) },
+                    onMenuClick = { onMemberMenuClick(member.id) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
-        // invite button
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .famBounceClick(onInviteClick)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
-                .border(1.dp, FTintDeep, RoundedCornerShape(20.dp)),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Filled.Add, null, tint = FDeep, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Invite Family Member", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = FDeep)
+            // invite button
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .famBounceClick(onInviteClick)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+                    .border(1.dp, FTintDeep, RoundedCornerShape(20.dp)),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Add, null, tint = FDeep, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Invite Family Member", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = FDeep)
+            }
         }
 
         Spacer(Modifier.height(28.dp))
@@ -252,6 +239,160 @@ fun FamilyCareScreen(
     }
 }
 
+// ==========================================
+// EMPTY STATE COMPOSABLE
+// ==========================================
+@Composable
+private fun EmptyFamilyState(onAddClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // Image/Icon Placeholder
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(FTint),
+            contentAlignment = Alignment.Center
+        ) {
+            // You can replace this Icon with an Image(painter = painterResource(...)) later
+            Icon(
+                imageVector = Icons.Outlined.Group,
+                contentDescription = "No members",
+                tint = FTeal,
+                modifier = Modifier.size(60.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "No Family Members Yet",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = FDeep
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Invite your family to keep track of their health and medicines together.",
+            fontSize = 14.sp,
+            color = FSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 32.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Big Add Button
+        Row(
+            Modifier
+                .height(52.dp)
+                .famBounceClick(onAddClick)
+                .clip(RoundedCornerShape(26.dp))
+                .background(FTeal)
+                .padding(horizontal = 32.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Add Member",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+    }
+}
+
+// ==========================================
+// SCREEN 2: MEMBER STATUS (Stateful Route)
+// ==========================================
+@Composable
+fun MemberStatusScreen(
+    viewModel: FamilyViewModel = viewModel(),
+    onBack: () -> Unit = {}
+) {
+    val state by viewModel.memberStatus.collectAsState()
+
+    state?.let {
+        MemberStatusContent(state = it, onBack = onBack)
+    }
+}
+
+// ==========================================
+// SCREEN 2: MEMBER STATUS (Stateless UI)
+// ==========================================
+@Composable
+fun MemberStatusContent(
+    state: MemberStatusUiState,
+    onBack: () -> Unit = {}
+) {
+    var tab by remember { mutableIntStateOf(0) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(FMist)
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 130.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircleIconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = FDeep, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Avatar(state.member, size = 50)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(state.member.name, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = FDeep)
+                Text(state.dateText, fontSize = 13.sp, color = FSoft)
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        SegmentedTabs(listOf("Today", "Week", "Month"), tab) { tab = it }
+
+        Spacer(Modifier.height(22.dp))
+        SectionTitle("Today's Medicine Status")
+        Spacer(Modifier.height(10.dp))
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White)
+                .padding(vertical = 6.dp)
+        ) {
+            state.doses.forEach { DoseRow(it) }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        SectionTitle("Medicine Stock")
+        Spacer(Modifier.height(10.dp))
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White)
+                .padding(vertical = 6.dp)
+        ) {
+            state.stocks.forEach { StockRow(it) }
+        }
+    }
+}
+
+// ==========================================
+// COMPONENT PIECES
+// ==========================================
 @Composable
 private fun MemberCard(member: FamilyMember, onClick: () -> Unit, onMenuClick: () -> Unit) {
     Row(
@@ -326,69 +467,6 @@ private fun NotifyRow(icon: ImageVector, tint: Color, text: String) {
     }
 }
 
-// ==========================================
-// SCREEN 2: MEMBER STATUS (did they take medicine?)
-// ==========================================
-@Composable
-fun MemberStatusScreen(
-    state: MemberStatusUiState,
-    onBack: () -> Unit = {}
-) {
-    var tab by remember { mutableIntStateOf(0) }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(FMist)
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 130.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CircleIconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = FDeep, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Avatar(state.member, size = 50)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(state.member.name, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = FDeep)
-                Text(state.dateText, fontSize = 13.sp, color = FSoft)
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        SegmentedTabs(listOf("Today", "Week", "Month"), tab) { tab = it }
-
-        Spacer(Modifier.height(22.dp))
-        SectionTitle("Today's Medicine Status")
-        Spacer(Modifier.height(10.dp))
-
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.White)
-                .padding(vertical = 6.dp)
-        ) {
-            state.doses.forEach { DoseRow(it) }
-        }
-
-        Spacer(Modifier.height(24.dp))
-        SectionTitle("Medicine Stock")
-        Spacer(Modifier.height(10.dp))
-
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.White)
-                .padding(vertical = 6.dp)
-        ) {
-            state.stocks.forEach { StockRow(it) }
-        }
-    }
-}
-
 @Composable
 private fun SegmentedTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(
@@ -427,7 +505,6 @@ private fun DoseRow(dose: MemberDose) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // status icon
         val iconColor = when (dose.status) {
             DoseStatus.TAKEN -> FTeal
             DoseStatus.WAITING -> FAmber
@@ -540,15 +617,15 @@ private fun StockRow(stock: MedicineStock) {
 }
 
 // ==========================================
-// SAMPLE DATA + PREVIEWS
+// PREVIEWS (Using local mock data)
 // ==========================================
- val sampleMembers = listOf(
+private val previewMembers = listOf(
     FamilyMember("1", "Ramesh Das", "You - Patient", sharingOn = true),
     FamilyMember("2", "Maa", "Family Member", notificationsOn = true)
 )
 
-private val sampleStatus = MemberStatusUiState(
-    member = sampleMembers[0],
+private val previewStatus = MemberStatusUiState(
+    member = previewMembers[0],
     dateText = "Today, 28 Oct 2026",
     doses = listOf(
         MemberDose("Paracetamol", "Daily", "8:00 AM", DoseStatus.TAKEN),
@@ -562,14 +639,26 @@ private val sampleStatus = MemberStatusUiState(
     )
 )
 
-@Preview(showBackground = true, device = "id:pixel_5", name = "Family Care")
+@Preview(showBackground = true, device = "id:pixel_5", name = "Family Care (With Members)")
 @Composable
 fun PreviewFamilyCare() {
-    MaterialTheme { FamilyCareScreen(members = sampleMembers) }
+    MaterialTheme {
+        FamilyCareContent(members = previewMembers)
+    }
+}
+
+@Preview(showBackground = true, device = "id:pixel_5", name = "Family Care (Empty State)")
+@Composable
+fun PreviewFamilyCareEmpty() {
+    MaterialTheme {
+        FamilyCareContent(members = emptyList())
+    }
 }
 
 @Preview(showBackground = true, device = "id:pixel_5", name = "Member Status")
 @Composable
 fun PreviewMemberStatus() {
-    MaterialTheme { MemberStatusScreen(state = sampleStatus) }
+    MaterialTheme {
+        MemberStatusContent(state = previewStatus)
+    }
 }

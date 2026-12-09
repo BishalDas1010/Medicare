@@ -1,11 +1,16 @@
 package com.example.madicare.Navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,87 +22,195 @@ import com.example.madicare.UI.home.MedicineAppScreen
 import com.example.madicare.UI.MedicineDetails.MedicineDetailsScreen
 import com.example.madicare.UI.report.HealthReportScreen
 import com.example.madicare.Setting.settings.SettingsScreen
+import com.example.madicare.Setting.settings.Onapplock.AppLockScreen
+import com.example.madicare.Setting.settings.Onapplock.AppLockViewModel
+import com.example.madicare.Setting.settings.Onapplock.PinKeypadOverlay
 import com.example.madicare.UI.familymemeber.FamilyCareScreen
-import com.example.madicare.UI.familymemeber.sampleMembers
+import com.example.madicare.Setting.settings.Profile.MyProfile
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.madicare.Data.StartupPreferencesHelper
+import com.example.madicare.UI.Onbordingscreen.OnboardingScreen
+import com.example.madicare.UI.LoginScreen
+import com.example.madicare.UI.permissions.PermissionScreen
 
 @Composable
 fun MainAppScreen() {
+    val context = LocalContext.current
+    val prefs = remember { StartupPreferencesHelper(context) }
+
+    val startDest = when {
+        !prefs.isOnboardingDone -> Screen.Onboarding.route
+        !prefs.isLoggedIn && !prefs.isGuest -> Screen.Login.route
+        !prefs.isPermissionHandled -> Screen.Permission.route
+        else -> Screen.Home.route
+    }
+
     val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
-    Scaffold(
-        containerColor = Color.White,
-        bottomBar = { BottomNavigationBar(navController = navController) }
-    ) { paddingValues ->
+    val showBottomBar = currentRoute in listOf(
+        Screen.Home.route,
+        Screen.Medicines.route,
+        Screen.Reports.route,
+        Screen.Family.route,
+        Screen.Settings.route
+    )
 
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Home.route,
-            modifier = Modifier.padding(paddingValues)
-        ) {
-            composable(Screen.Home.route) {
-                MedicineAppScreen(
-                    onScheduleClick = { navController.navigate(Screen.AddMedicine.createRoute()) },
-                    onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
-                    onSettingClick = { navController.navigate(Screen.Settings.route) }
-                )
+    val appLockViewModel: AppLockViewModel = hiltViewModel()
+    val appLockState by appLockViewModel.uiState.collectAsState()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = Color.White,
+            bottomBar = {
+                if (showBottomBar) {
+                    BottomNavigationBar(navController = navController)
+                }
             }
-            composable(Screen.Medicines.route) {
-                MyMedicinesScreen(
-                    onAddClick = { navController.navigate(Screen.AddMedicine.createRoute()) },
-                    onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
+        ) { paddingValues ->
 
-                    onBackClick = {
-                        navController.navigate(Screen.Home.route)
-                    }
-                )
-            }
-            composable(
-                route = Screen.AddMedicine.route,
-                arguments = listOf(navArgument("medicineId") {
-                    type = NavType.LongType
-                    defaultValue = -1L
-                })
+            NavHost(
+                navController = navController,
+                startDestination = startDest,
+                modifier = Modifier.padding(paddingValues)
             ) {
-                AddMedicineScreen(
-                    onBackClick = { navController.popBackStack() }
-                )
+                composable(Screen.Onboarding.route) {
+                    OnboardingScreen(
+                        onFinish = {
+                            prefs.isOnboardingDone = true
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(Screen.Onboarding.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+                composable(Screen.Login.route) {
+                    LoginScreen(
+                        onLoginSuccess = {
+                            prefs.isLoggedIn = true
+                            navController.navigate(Screen.Permission.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        },
+                        onSkip = {
+                            prefs.isGuest = true
+                            navController.navigate(Screen.Permission.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+                composable(Screen.Permission.route) {
+                    PermissionScreen(
+                        onPermissionsHandled = {
+                            prefs.isPermissionHandled = true
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Permission.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+                composable(Screen.Home.route) {
+                    MedicineAppScreen(
+                        onScheduleClick = { navController.navigate(Screen.AddMedicine.createRoute()) },
+                        onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
+                        onSettingClick = { navController.navigate(Screen.Settings.route) }
+                    )
+                }
+                composable(Screen.Medicines.route) {
+                    MyMedicinesScreen(
+                        onAddClick = { navController.navigate(Screen.AddMedicine.createRoute()) },
+                        onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
+
+                        onBackClick = {
+                            navController.navigate(Screen.Home.route)
+                        }
+                    )
+                }
+                composable(
+                    route = Screen.AddMedicine.route,
+                    arguments = listOf(navArgument("medicineId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    })
+                ) {
+                    AddMedicineScreen(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(
+                    route = Screen.MedicineDetails.route,
+                    arguments = listOf(navArgument("medicineId") { type = NavType.StringType })
+                ) {
+                    MedicineDetailsScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onEditClick = { medicineId -> navController.navigate(Screen.AddMedicine.createRoute(medicineId.toLongOrNull() ?: -1L)) },
+                        onDeleted = { navController.popBackStack() }
+                    )
+                }
+                composable(Screen.Reports.route) {
+                    HealthReportScreen(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(Screen.Family.route) {
+                    FamilyCareScreen(
+
+                    )
+                }
+                composable(Screen.AppLock.route) {
+                    AppLockScreen(
+                        viewModel = appLockViewModel,
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(Screen.More.route) {
+                    SettingsScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onAccountClick = { navController.navigate(Screen.Profile.route) },
+                        onNavigateToTestCenter = {
+                            navController.navigate(Screen.ReminderTest.route)
+                        },
+                        onAppLockClick = {
+                            navController.navigate(Screen.AppLock.route)
+                        }
+                    )
+                }
+                composable(Screen.Settings.route) {
+                    SettingsScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onAccountClick = { navController.navigate(Screen.Profile.route) },
+                        onNavigateToTestCenter = {
+                            navController.navigate(Screen.ReminderTest.route)
+                        },
+                        onAppLockClick = {
+                            navController.navigate(Screen.AppLock.route)
+                        }
+                    )
+                }
+                composable(Screen.Profile.route) {
+                    MyProfile(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
             }
-            composable(
-                route = Screen.MedicineDetails.route,
-                arguments = listOf(navArgument("medicineId") { type = NavType.StringType })
-            ) {
-                MedicineDetailsScreen(
-                    onBackClick = { navController.popBackStack() },
-                    onEditClick = { medicineId -> navController.navigate(Screen.AddMedicine.createRoute(medicineId.toLongOrNull() ?: -1L)) },
-                    onDeleted = { navController.popBackStack() }
-                )
-            }
-            composable(Screen.Reports.route) {
-                HealthReportScreen(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(Screen.Family.route) {
-                FamilyCareScreen(
-                    members = sampleMembers
-                )
-            }
-            composable(Screen.More.route) {
-                SettingsScreen(
-                    onBackClick = { navController.popBackStack() },
-                    onNavigateToTestCenter = {
-                        navController.navigate(Screen.ReminderTest.route)
-                    }
-                )
-            }
-            composable(Screen.Settings.route) {
-                SettingsScreen(
-                    onBackClick = { navController.popBackStack() },
-                    onNavigateToTestCenter = {
-                        navController.navigate(Screen.ReminderTest.route)
-                    }
-                )
-            }
+        }
+
+        // Global App Lock Overlay if locked and app lock is enabled
+        if (appLockState.isEnabled && !appLockState.isUnlocked) {
+            PinKeypadOverlay(
+                title = "Unlock MediCare",
+                subtitle = appLockState.errorMessage ?: "Enter your 4-digit PIN",
+                enteredPinLength = appLockState.enteredPin.length,
+                showBiometric = appLockState.isBiometricEnabled,
+                onDigitClick = { appLockViewModel.onPinDigitEntered(it) },
+                onDeleteClick = { appLockViewModel.onPinDelete() },
+                onCancel = {},
+                onBiometricClick = { appLockViewModel.unlockWithBiometric() }
+            )
         }
     }
 }

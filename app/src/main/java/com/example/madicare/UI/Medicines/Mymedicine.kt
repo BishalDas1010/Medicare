@@ -22,6 +22,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -187,24 +188,33 @@ fun MyMedicinesContent(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = HmDeep, modifier = Modifier.size(22.dp))
                 }
 
-                val n = uiState.medicines.size
-                Text(
-                    text = if (n == 1) "1 medicine" else "$n medicines",
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold, color = HmDeep,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(HmTint)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                )
+
             }
 
             // Title
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+
                 Text(
                     "My medicines",
                     fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
                     color = HmDeep
                 )
+
+
+                    val n = uiState.medicines.size
+                    Text(
+                        text = if (n == 1) "1 medicine" else "$n medicines",
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = HmDeep,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(HmTint)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
                 Spacer(Modifier.height(2.dp))
                 Text("Everything in your cabinet, and how much is left.", fontSize = 14.sp, color = HmSoft)
             }

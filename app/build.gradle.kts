@@ -89,4 +89,7 @@ dependencies {
 
     implementation("com.google.dagger:hilt-android:2.57.1")
     kapt("com.google.dagger:hilt-android-compiler:2.57.1")
+
+    // Biometric Authentication
+    implementation("androidx.biometric:biometric:1.4.0")
 }
