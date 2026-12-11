@@ -83,6 +83,7 @@ sealed class Screen(
     object AppLock : Screen("app_lock", "App Lock", Icons.Default.Lock)
     object Profile : Screen("profile", "Profile", Icons.Default.Person)
     object Onboarding : Screen("onboarding", "Onboarding", Icons.Filled.Home)
+    object ProfileSetup : Screen("profile_setup", "Profile Setup", Icons.Default.Person)
     object Login : Screen("login", "Login", Icons.Filled.Home)
     object Permission : Screen("permission", "Permission", Icons.Filled.Home)
 }

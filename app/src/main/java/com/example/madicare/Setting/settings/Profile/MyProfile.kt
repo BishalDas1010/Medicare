@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,12 +59,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.example.madicare.R
 
 @Composable
 fun MyProfile(
+    viewModel: ProfileViewModel = hiltViewModel(),
     onBackClick: () -> Unit = {}
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showPhotoPicker by remember { mutableStateOf(false) }
+
     // Colors matching the design
     val primaryGreen = Color(0xFF267A5B)
     val textColor = Color(0xFF1E1E1E)
@@ -72,6 +83,53 @@ fun MyProfile(
     val crownColor = Color(0xFFF5A623)
     val logoutBgColor = Color(0xFFFFF0F0)
     val logoutTextColor = Color(0xFFDE3730)
+
+    if (showPhotoPicker) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showPhotoPicker = false },
+            title = { Text("Choose Profile Photo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val avatars = listOf(
+                        R.drawable.google to "Google Avatar",
+                        R.drawable.applogo to "App Logo",
+                        R.drawable.bluebotttle to "Blue Bottle",
+                        R.drawable.orangebottole to "Orange Bottle",
+                        R.drawable.smilingwomanwithphoneandplant to "Illustration"
+                    )
+                    avatars.forEach { (resId, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    viewModel.updateProfilePhoto(resId)
+                                    showPhotoPicker = false
+                                }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Image(
+                                painter = safePainterResource(resId, R.drawable.google),
+                                contentDescription = label,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            Text(label, fontWeight = FontWeight.Medium, color = textColor)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showPhotoPicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     MaterialTheme {
         Scaffold(
@@ -116,7 +174,9 @@ fun MyProfile(
 
                 // Profile Image Section
                 Box(
-                    modifier = Modifier.size(140.dp),
+                    modifier = Modifier
+                        .size(140.dp)
+                        .clickable { showPhotoPicker = true },
                     contentAlignment = Alignment.Center
                 ) {
                     // Image container with light green background (matching the illustration)
@@ -128,7 +188,7 @@ fun MyProfile(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(R.drawable.google), // Replace with your image
+                            painter = safePainterResource(uiState.profilePhotoRes, R.drawable.google),
                             contentDescription = "Profile Picture",
                             modifier = Modifier
                                 .fillMaxSize()
@@ -145,8 +205,7 @@ fun MyProfile(
                             .size(42.dp)
                             .shadow(elevation = 3.dp, shape = CircleShape)
                             .clip(CircleShape)
-                            .background(Color.White)
-                            .clickable { /* Handle camera */ },
+                            .background(Color.White),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -162,7 +221,7 @@ fun MyProfile(
 
                 // Name and Email
                 Text(
-                    text = "Bishal Das",
+                    text = "${uiState.firstName} ${uiState.lastName}".trim(),
                     style = TextStyle(
                         color = textColor,
                         fontSize = 22.sp,
@@ -172,7 +231,7 @@ fun MyProfile(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "bishal@example.com",
+                    text = uiState.email,
                     style = TextStyle(
                         color = subTextColor,
                         fontSize = 14.sp,

@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -205,7 +206,7 @@ private fun PageContent(page: OnboardPage) {
                 //.background(ObTint)
         ) {
             Image(
-                painter = painterResource(page.imageRes),
+                painter = safePainterResource(page.imageRes, R.drawable.digitalconnectionwithahelpinghand),
                 contentDescription = page.illustrationLabel,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

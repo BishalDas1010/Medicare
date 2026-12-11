@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.R
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -349,7 +351,7 @@ fun MedicineCard(medicine: MedicineItem, index: Int = 0, onClick: () -> Unit = {
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(id = medicine.bottleDrawable),
+                    painter = safePainterResource(id = medicine.bottleDrawable, fallbackId = R.drawable.bluebotttle),
                     contentDescription = "Bottle icon",
                     modifier = Modifier.size(40.dp)
                 )

@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.R
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -161,7 +163,7 @@ fun MedicationHeader(uiState: MedicationUiState) {
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = uiState.bottleDrawable),
+            painter = safePainterResource(id = uiState.bottleDrawable, fallbackId = R.drawable.bluebotttle),
             contentDescription = "Pill Bottle",
             modifier = Modifier.size(70.dp)
         )

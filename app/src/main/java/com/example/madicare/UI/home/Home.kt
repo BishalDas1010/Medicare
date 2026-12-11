@@ -81,6 +81,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -292,7 +293,8 @@ fun HomeScreenContent(
             TopBar(
                 onsetting = onsetting,
                 subtitle = pillsSubtitle(uiState.totalMedicines, uiState.isToday),
-                hasPending = pendingCount > 0
+                hasPending = pendingCount > 0,
+                profilePhotoRes = uiState.profilePhotoRes
             )
 
             Spacer(Modifier.height(22.dp))
@@ -386,7 +388,8 @@ private fun pillsSubtitle(total: Int, isToday: Boolean): String = when {
 fun TopBar(
     onsetting: () -> Unit = {},
     subtitle: String = "Madicare",
-    hasPending: Boolean = true
+    hasPending: Boolean = true,
+    profilePhotoRes: Int = R.drawable.google
 ) {
     val hello = remember { greeting() }
     Row(
@@ -404,7 +407,7 @@ fun TopBar(
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(R.drawable.google), // Replace with your image
+                    painter = safePainterResource(profilePhotoRes, R.drawable.google),
                     contentDescription = "Profile Picture",
                     modifier = Modifier.fillMaxSize().clip(CircleShape),
                     contentScale = ContentScale.Crop
@@ -796,7 +799,7 @@ fun ScheduleItem(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = medicine.bottleDrawable),
+                            painter = safePainterResource(id = medicine.bottleDrawable, fallbackId = R.drawable.bluebotttle),
                             contentDescription = "Pill bottle",
                             modifier = Modifier.size(38.dp).graphicsLayer { alpha = if (taken) 0.55f else 1f }
                         )

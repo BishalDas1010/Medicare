@@ -1,5 +1,9 @@
 package com.example.madicare.UI
 
+import android.app.Activity
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LockReset
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -22,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -33,15 +38,136 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.lifecycleScope
 import com.example.madicare.R
+import com.example.madicare.auth.presentation.AuthUiState
+import com.example.madicare.auth.presentation.AuthViewModel
 import com.example.madicare.ui.theme.*
+import com.facebook.CallbackManager
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+
+private enum class AuthScreenMode {
+    LOGIN,
+    SIGN_UP,
+    FORGOT_PASSWORD
+}
 
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit = {},
-    onSkip: () -> Unit = {}
+    onSkip: () -> Unit = {},
+    viewModel: AuthViewModel = hiltViewModel()
 ) {
-    var email by remember { mutableStateOf("bishal@example.com") }
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
+
+    var mode by remember { mutableStateOf(AuthScreenMode.LOGIN) }
+
+    // Handle Auth UI States
+    LaunchedEffect(uiState) {
+        when (val state = uiState) {
+            is AuthUiState.Success -> {
+                Toast.makeText(context, "Welcome ${state.user.displayName ?: state.user.email ?: "User"}!", Toast.LENGTH_SHORT).show()
+                viewModel.resetUiState()
+                onLoginSuccess()
+            }
+            is AuthUiState.Error -> {
+                Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
+                viewModel.resetUiState()
+            }
+            is AuthUiState.PasswordResetSent -> {
+                Toast.makeText(context, "Password reset link sent! Check your inbox.", Toast.LENGTH_LONG).show()
+                viewModel.resetUiState()
+                mode = AuthScreenMode.LOGIN
+            }
+            is AuthUiState.AccountCollision -> {
+                Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
+            }
+            else -> {}
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (mode) {
+            AuthScreenMode.LOGIN -> {
+                LoginFormContent(
+                    onSignInWithEmail = { email, password ->
+                        viewModel.signInWithEmail(email, password)
+                    },
+                    onSkipGuest = {
+                        viewModel.signInAnonymously()
+                        onSkip()
+                    },
+                    onGoogleSignInClick = {
+                        launchGoogleSignIn(
+                            context = context,
+                            onSuccess = { idToken -> viewModel.signInWithGoogle(idToken) },
+                            onError = { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
+                        )
+                    },
+                    onFacebookSignInClick = {
+                        launchFacebookLogin(
+                            context = context,
+                            onSuccess = { accessToken -> viewModel.signInWithFacebook(accessToken) },
+                            onError = { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
+                        )
+                    },
+                    onNavigateToSignUp = { mode = AuthScreenMode.SIGN_UP },
+                    onNavigateToForgotPassword = { mode = AuthScreenMode.FORGOT_PASSWORD }
+                )
+            }
+            AuthScreenMode.SIGN_UP -> {
+                SignUpFormContent(
+                    onSignUp = { email, password, fullName ->
+                        viewModel.signUpWithEmail(email, password, fullName)
+                    },
+                    onNavigateToLogin = { mode = AuthScreenMode.LOGIN }
+                )
+            }
+            AuthScreenMode.FORGOT_PASSWORD -> {
+                Forgetpassword(
+                    onBackClick = { mode = AuthScreenMode.LOGIN },
+                    onSendResetLink = { email ->
+                        viewModel.sendPasswordReset(email)
+                    }
+                )
+            }
+        }
+
+        // Loading Overlay
+        if (uiState is AuthUiState.Loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = PrimaryGreen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoginFormContent(
+    onSignInWithEmail: (String, String) -> Unit,
+    onSkipGuest: () -> Unit,
+    onGoogleSignInClick: () -> Unit,
+    onFacebookSignInClick: () -> Unit,
+    onNavigateToSignUp: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit
+) {
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -60,8 +186,7 @@ fun LoginScreen(
             text = "Welcome Back",
             fontSize = 38.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.Black,
-
+            color = Color.Black
         )
         Text(
             text = "Sign in to continue",
@@ -76,7 +201,8 @@ fun LoginScreen(
             label = "Email",
             value = email,
             onValueChange = { email = it },
-            placeholder = "bishal@example.com"
+            placeholder = "yourname@example.com",
+            keyboardType = KeyboardType.Email
         )
 
         CustomTextField(
@@ -96,32 +222,39 @@ fun LoginScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .clickable { /* Handle click */ }
+                .clickable { onNavigateToForgotPassword() }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Button(
-            onClick = onLoginSuccess,
+            onClick = { onSignInWithEmail(email, password) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
             shape = RoundedCornerShape(18.dp)
         ) {
-            Text(text = "Sign In",
+            Text(
+                text = "Sign In",
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold)
+                fontWeight = FontWeight.Bold
+            )
         }
 
         OutlinedButton(
-            onClick = onSkip,
+            onClick = onSkipGuest,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
             shape = RoundedCornerShape(18.dp)
         ) {
-            Text(text = "Skip (Guest Mode)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+            Text(
+                text = "Continue as Guest",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryGreen
+            )
         }
 
         // Divider with Text
@@ -131,14 +264,14 @@ fun LoginScreen(
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Divider(modifier = Modifier.weight(1f), color = Color.LightGray)
+            HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
             Text(
                 text = " or continue with ",
                 color = TextGray,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
-            Divider(modifier = Modifier.weight(1f), color = Color.LightGray)
+            HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
         }
 
         // Social Buttons
@@ -148,28 +281,27 @@ fun LoginScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SocialIconButton(
-                // Placeholder for Google Icon (Since we don't have vector assets)
+                onClick = onGoogleSignInClick,
                 iconContent = {
                     Icon(
-                        painter = painterResource(R.drawable.google),
-                        contentDescription = "Phone",
-                        modifier = Modifier.size(20.dp)
-                        )
-                },
-                onClick = {}
+                        painter = safePainterResource(R.drawable.google, R.drawable.google),
+                        contentDescription = "Google Sign-In",
+                        modifier = Modifier.size(24.dp),
+                        tint = Color.Unspecified
+                    )
+                }
             )
             Spacer(modifier = Modifier.width(24.dp))
             SocialIconButton(
-                // Placeholder for Apple Icon
+                onClick = onFacebookSignInClick,
                 iconContent = {
-                    Icon(
-                        Icons.Default.Phone,
-                        contentDescription = "Phone",
-                        tint = Color.Black,
-
+                    Text(
+                        text = "f",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1877F2)
                     )
-                },
-                onClick = {}
+                }
             )
         }
 
@@ -185,8 +317,8 @@ fun LoginScreen(
             },
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .clickable { /* Handle Sign Up Navigation */ },
-            fontSize = 18.sp,
+                .clickable { onNavigateToSignUp() },
+            fontSize = 16.sp,
             fontWeight = FontWeight.Light,
             color = Color.Black
         )
@@ -194,13 +326,17 @@ fun LoginScreen(
 }
 
 @Composable
-fun SignUpScreen() {
-    var fullName by remember { mutableStateOf("Bishal Das") }
-    var email by remember { mutableStateOf("bishal@example.com") }
+private fun SignUpFormContent(
+    onSignUp: (String, String, String) -> Unit,
+    onNavigateToLogin: () -> Unit
+) {
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var termsAccepted by remember { mutableStateOf(true) }
+    var termsAccepted by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -265,7 +401,7 @@ fun SignUpScreen() {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Terms and Conditions Checkbox
+        // Terms Checkbox
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
@@ -292,7 +428,17 @@ fun SignUpScreen() {
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = { /* Handle Sign Up */ },
+            onClick = {
+                if (!termsAccepted) {
+                    Toast.makeText(context, "Please accept the Terms & Privacy Policy.", Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
+                if (password != confirmPassword) {
+                    Toast.makeText(context, "Passwords do not match.", Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
+                onSignUp(email, password, fullName)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -301,7 +447,118 @@ fun SignUpScreen() {
         ) {
             Text(text = "Sign Up", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("Already have an account? ", color = TextGray, fontSize = 14.sp)
+            Text(
+                "Sign In",
+                color = PrimaryGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                modifier = Modifier.clickable { onNavigateToLogin() }
+            )
+        }
     }
+}
+
+// --- Helper Functions for Google & Facebook Login ---
+
+private fun launchGoogleSignIn(
+    context: Context,
+    onSuccess: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val webClientId = try {
+        context.getString(R.string.default_web_client_id)
+    } catch (_: Exception) {
+        "YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com"
+    }
+
+    if (webClientId.contains("YOUR_GOOGLE_WEB_CLIENT_ID")) {
+        onError("Google Sign-In Web Client ID is not configured in strings.xml yet.")
+        return
+    }
+
+    val credentialManager = CredentialManager.create(context)
+    val googleIdOption = GetGoogleIdOption.Builder()
+        .setFilterByAuthorizedAccounts(false)
+        .setServerClientId(webClientId)
+        .build()
+
+    val request = GetCredentialRequest.Builder()
+        .addCredentialOption(googleIdOption)
+        .build()
+
+    (context as? Activity)?.let { activity ->
+        activity.lifecycleScopeLaunch {
+            try {
+                val result = credentialManager.getCredential(context = activity, request = request)
+                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                onSuccess(googleIdTokenCredential.idToken)
+            } catch (e: GetCredentialException) {
+                onError("Google Sign-In cancelled or failed: ${e.message}")
+            } catch (e: Exception) {
+                onError("Google Sign-In error: ${e.localizedMessage}")
+            }
+        }
+    } ?: onError("Activity context unavailable.")
+}
+
+private fun launchFacebookLogin(
+    context: Context,
+    onSuccess: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val activity = context as? Activity
+    if (activity == null) {
+        onError("Activity context unavailable for Facebook login.")
+        return
+    }
+
+    val appID = try {
+        context.getString(R.string.facebook_app_id)
+    } catch (_: Exception) {
+        "YOUR_FACEBOOK_APP_ID"
+    }
+
+    if (appID.contains("YOUR_FACEBOOK_APP_ID")) {
+        onError("Facebook App ID is not configured in strings.xml yet.")
+        return
+    }
+
+    val callbackManager = CallbackManager.Factory.create()
+    LoginManager.getInstance().registerCallback(
+        callbackManager,
+        object : FacebookCallback<LoginResult> {
+            override fun onSuccess(result: LoginResult) {
+                onSuccess(result.accessToken.token)
+            }
+
+            override fun onCancel() {
+                onError("Facebook login cancelled.")
+            }
+
+            override fun onError(error: FacebookException) {
+                onError(error.localizedMessage ?: "Facebook login failed.")
+            }
+        }
+    )
+    LoginManager.getInstance().logInWithReadPermissions(activity, listOf("email", "public_profile"))
+}
+
+private fun Activity.lifecycleScopeLaunch(block: suspend () -> Unit) {
+    if (this is ComponentActivity) {
+        lifecycleScopeLaunchHelper(this, block)
+    }
+}
+
+private fun lifecycleScopeLaunchHelper(activity: ComponentActivity, block: suspend () -> Unit) {
+    activity.lifecycleScope.launch { block() }
 }
 
 // --- Reusable Components ---
@@ -333,7 +590,6 @@ fun CustomTextField(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             singleLine = true,
-
             visualTransformation = if (isPassword && !isPasswordVisible) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = if (isPassword) KeyboardType.Password else keyboardType),
             trailingIcon = if (isPassword) {
@@ -371,14 +627,8 @@ fun SocialIconButton(
     ) {
         iconContent()
     }
-
-
-
 }
 
-
-
-@Preview
 @Composable
 fun Forgetpassword(
     onBackClick: () -> Unit = {},
@@ -394,7 +644,6 @@ fun Forgetpassword(
             .padding(horizontal = 28.dp)
             .padding(top = 50.dp, bottom = 30.dp)
     ) {
-
         // Back Button
         Box(
             modifier = Modifier
@@ -411,7 +660,7 @@ fun Forgetpassword(
             )
         }
 
-        Spacer(modifier = Modifier.height(65.dp))
+        Spacer(modifier = Modifier.height(35.dp))
 
         // Illustration
         Box(
@@ -443,15 +692,14 @@ fun Forgetpassword(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Don't worry! It happens. Enter your registered email address and we'll send you a link to reset your password.",
+            text = "Don't worry! Enter your registered email address and we'll send you a link to reset your password.",
             fontSize = 16.sp,
             lineHeight = 25.sp,
             color = TextGray
         )
 
-        Spacer(modifier = Modifier.height(45.dp))
+        Spacer(modifier = Modifier.height(35.dp))
 
-        // Email Label
         Text(
             text = "Email Address",
             fontSize = 16.sp,
@@ -461,7 +709,6 @@ fun Forgetpassword(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Email Field
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
@@ -494,7 +741,6 @@ fun Forgetpassword(
 
         Spacer(modifier = Modifier.height(35.dp))
 
-        // Send Reset Link
         Button(
             onClick = {
                 if (email.isNotBlank()) {
@@ -519,7 +765,6 @@ fun Forgetpassword(
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // Footer
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -544,20 +789,10 @@ fun Forgetpassword(
     }
 }
 
-
-// --- Previews ---
 @Preview(showBackground = true, name = "Login Screen")
 @Composable
 fun PreviewLoginScreen() {
     MaterialTheme {
         LoginScreen()
-    }
-}
-
-@Preview(showBackground = true, name = "Sign Up Screen")
-@Composable
-fun PreviewSignUpScreen() {
-    MaterialTheme {
-        SignUpScreen()
     }
 }

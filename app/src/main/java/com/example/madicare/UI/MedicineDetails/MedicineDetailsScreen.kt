@@ -28,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.madicare.R
+import com.example.madicare.util.safePainterResource
 
 import com.example.madicare.ui.theme.*
 
@@ -138,7 +140,7 @@ fun MedicineDetailsContent(
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(id = uiState.bottleDrawable),
+                    painter = safePainterResource(id = uiState.bottleDrawable, fallbackId = R.drawable.bluebotttle),
                     contentDescription = "Medicine Illustration",
                     modifier = Modifier.size(90.dp)
                 )

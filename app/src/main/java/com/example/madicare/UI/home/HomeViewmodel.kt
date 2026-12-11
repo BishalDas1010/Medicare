@@ -37,9 +37,23 @@ class HomeViewModel @Inject constructor(
 
     private fun loadHomeData() {
         viewModelScope.launch {
-            repository.medicines.collect { dbMedicines ->
-                allDbMedicines = dbMedicines
-                updateUiState()
+            launch {
+                repository.userProfile.collect { profile ->
+                    if (profile != null) {
+                        _uiState.update {
+                            it.copy(
+                                profilePhotoRes = profile.profile_photo ?: com.example.madicare.R.drawable.google,
+                                profileName = "${profile.person_Frist_nameval} ${profile.person_Last_name}".trim().ifBlank { "Bishal Das" }
+                            )
+                        }
+                    }
+                }
+            }
+            launch {
+                repository.medicines.collect { dbMedicines ->
+                    allDbMedicines = dbMedicines
+                    updateUiState()
+                }
             }
         }
     }

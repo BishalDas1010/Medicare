@@ -4,45 +4,50 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.madicare.UI.Medicines.MyMedicinesScreen
-import com.example.madicare.UI.Medicines.madicine_ADD.AddMedicineScreen
-import com.example.madicare.UI.home.MedicineAppScreen
-import com.example.madicare.UI.MedicineDetails.MedicineDetailsScreen
-import com.example.madicare.UI.report.HealthReportScreen
-import com.example.madicare.Setting.settings.SettingsScreen
+import com.example.madicare.Data.StartupPreferencesHelper
 import com.example.madicare.Setting.settings.Onapplock.AppLockScreen
 import com.example.madicare.Setting.settings.Onapplock.AppLockViewModel
 import com.example.madicare.Setting.settings.Onapplock.PinKeypadOverlay
-import com.example.madicare.UI.familymemeber.FamilyCareScreen
 import com.example.madicare.Setting.settings.Profile.MyProfile
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.remember
-import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.madicare.Data.StartupPreferencesHelper
-import com.example.madicare.UI.Onbordingscreen.OnboardingScreen
+import com.example.madicare.Setting.settings.SettingsScreen
 import com.example.madicare.UI.LoginScreen
+import com.example.madicare.UI.MedicineDetails.MedicineDetailsScreen
+import com.example.madicare.UI.Medicines.MyMedicinesScreen
+import com.example.madicare.UI.Medicines.madicine_ADD.AddMedicineScreen
+import com.example.madicare.UI.Onbordingscreen.OnboardingScreen
+import com.example.madicare.UI.familymemeber.FamilyCareScreen
+import com.example.madicare.UI.home.MedicineAppScreen
 import com.example.madicare.UI.permissions.PermissionScreen
+import com.example.madicare.UI.report.HealthReportScreen
+import com.example.madicare.auth.presentation.AuthViewModel
+import com.example.madicare.auth.presentation.GuestRestrictionDialog
 
 @Composable
 fun MainAppScreen() {
     val context = LocalContext.current
     val prefs = remember { StartupPreferencesHelper(context) }
 
+    val authViewModel: AuthViewModel = hiltViewModel()
+    val currentUser by authViewModel.currentUser.collectAsState()
+
     val startDest = when {
         !prefs.isOnboardingDone -> Screen.Onboarding.route
-        !prefs.isLoggedIn && !prefs.isGuest -> Screen.Login.route
+        currentUser == null && !prefs.isLoggedIn && !prefs.isGuest -> Screen.Login.route
+        !prefs.isProfileSetupDone -> Screen.ProfileSetup.route
         !prefs.isPermissionHandled -> Screen.Permission.route
         else -> Screen.Home.route
     }
@@ -91,14 +96,28 @@ fun MainAppScreen() {
                     LoginScreen(
                         onLoginSuccess = {
                             prefs.isLoggedIn = true
-                            navController.navigate(Screen.Permission.route) {
+                            val nextRoute = if (!prefs.isProfileSetupDone) Screen.ProfileSetup.route else Screen.Permission.route
+                            navController.navigate(nextRoute) {
                                 popUpTo(Screen.Login.route) { inclusive = true }
                             }
                         },
                         onSkip = {
                             prefs.isGuest = true
-                            navController.navigate(Screen.Permission.route) {
+                            val nextRoute = if (!prefs.isProfileSetupDone) Screen.ProfileSetup.route else Screen.Permission.route
+                            navController.navigate(nextRoute) {
                                 popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        },
+                        viewModel = authViewModel
+                    )
+                }
+                composable(Screen.ProfileSetup.route) {
+                    com.example.madicare.UI.ONbording2.OnboardingFlow(
+                        onSetupComplete = {
+                            prefs.isProfileSetupDone = true
+                            val nextRoute = if (!prefs.isPermissionHandled) Screen.Permission.route else Screen.Home.route
+                            navController.navigate(nextRoute) {
+                                popUpTo(Screen.ProfileSetup.route) { inclusive = true }
                             }
                         }
                     )
@@ -115,16 +134,23 @@ fun MainAppScreen() {
                 }
                 composable(Screen.Home.route) {
                     MedicineAppScreen(
-                        onScheduleClick = { navController.navigate(Screen.AddMedicine.createRoute()) },
+                        onScheduleClick = {
+                            authViewModel.checkGuestAction("Add Medicine") {
+                                navController.navigate(Screen.AddMedicine.createRoute())
+                            }
+                        },
                         onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
                         onSettingClick = { navController.navigate(Screen.Settings.route) }
                     )
                 }
                 composable(Screen.Medicines.route) {
                     MyMedicinesScreen(
-                        onAddClick = { navController.navigate(Screen.AddMedicine.createRoute()) },
+                        onAddClick = {
+                            authViewModel.checkGuestAction("Add Medicine") {
+                                navController.navigate(Screen.AddMedicine.createRoute())
+                            }
+                        },
                         onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
-
                         onBackClick = {
                             navController.navigate(Screen.Home.route)
                         }
@@ -157,9 +183,7 @@ fun MainAppScreen() {
                     )
                 }
                 composable(Screen.Family.route) {
-                    FamilyCareScreen(
-
-                    )
+                    FamilyCareScreen()
                 }
                 composable(Screen.AppLock.route) {
                     AppLockScreen(
@@ -176,6 +200,11 @@ fun MainAppScreen() {
                         },
                         onAppLockClick = {
                             navController.navigate(Screen.AppLock.route)
+                        },
+                        onNavigateToOnboarding = {
+                            navController.navigate(Screen.Onboarding.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
                         }
                     )
                 }
@@ -188,6 +217,11 @@ fun MainAppScreen() {
                         },
                         onAppLockClick = {
                             navController.navigate(Screen.AppLock.route)
+                        },
+                        onNavigateToOnboarding = {
+                            navController.navigate(Screen.Onboarding.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
                         }
                     )
                 }
@@ -197,6 +231,18 @@ fun MainAppScreen() {
                     )
                 }
             }
+        }
+
+        // Guest restriction dialog overlay
+        if (authViewModel.showGuestDialog) {
+            GuestRestrictionDialog(
+                featureName = authViewModel.restrictedFeatureName,
+                onDismiss = { authViewModel.dismissGuestDialog() },
+                onUpgrade = {
+                    authViewModel.dismissGuestDialog()
+                    navController.navigate(Screen.Login.route)
+                }
+            )
         }
 
         // Global App Lock Overlay if locked and app lock is enabled

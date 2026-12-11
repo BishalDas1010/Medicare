@@ -22,6 +22,10 @@ class StartupPreferencesHelper(context: Context) {
         get() = prefs.getBoolean("is_permission_handled", false)
         set(value) = prefs.edit { putBoolean("is_permission_handled", value) }
 
+    var isProfileSetupDone: Boolean
+        get() = prefs.getBoolean("is_profile_setup_done", false)
+        set(value) = prefs.edit { putBoolean("is_profile_setup_done", value) }
+
     fun resetAll() {
         prefs.edit { clear() }
     }

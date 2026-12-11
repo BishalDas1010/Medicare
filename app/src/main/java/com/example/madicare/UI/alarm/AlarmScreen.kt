@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -218,7 +219,7 @@ fun ActiveAlarmContent(
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.bluebotttle),
+                    painter = safePainterResource(id = R.drawable.bluebotttle, fallbackId = R.drawable.bluebotttle),
                     contentDescription = "Medicine Bottle",
                     modifier = Modifier.size(84.dp)
                 )
@@ -534,7 +535,7 @@ private fun MedicineGlassCard(medicineName: String, dosage: String) {
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(id = R.drawable.bluebotttle),
+                painter = safePainterResource(id = R.drawable.bluebotttle, fallbackId = R.drawable.bluebotttle),
                 contentDescription = null,
                 modifier = Modifier.size(34.dp)
             )

@@ -18,7 +18,9 @@ data class HomeUiState(
     val nextTime: String = "None",
     val schedule: List<Medicine> = emptyList(),
     val weekDays: List<DayModel> = emptyList(),
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val profilePhotoRes: Int = com.example.madicare.R.drawable.google,
+    val profileName: String = "Bishal Das"
 ) {
     // this is the for the progress bar
     val progressFraction: Float

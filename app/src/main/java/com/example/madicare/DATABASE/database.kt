@@ -1,5 +1,6 @@
 package com.example.madicare.DATABASE
 
+import android.telephony.emergency.EmergencyNumber
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -16,6 +17,12 @@ data class ProfileEntity(
     val gender: String? = null,
     val phoneNumber: String,
     val emailaddress: String,
+    //optional field for
+    val bloodGroup: String? =null,
+    val date_ofbrith : String? =null,
+    val allergies : String? = null,
+    val health_conditon : String? = null,
+    val emergencyNumber: String? = null
 )
 
 @Entity(

@@ -93,7 +93,8 @@ fun SettingsScreen(
     onLanguageClick: () -> Unit = {},
     onAboutClick: () -> Unit = {},
     onClearDataClick: () -> Unit = {},
-    onNavigateToTestCenter: () -> Unit = {}
+    onNavigateToTestCenter: () -> Unit = {},
+    onNavigateToOnboarding: () -> Unit = {}
 ) {
     val settingsState by viewModel.uiState.collectAsState()
     var selectedSetting by remember { mutableStateOf<String?>(null) }
@@ -307,7 +308,7 @@ fun SettingsScreen(
                 text = { Text("All app data has been successfully deleted.") },
                 confirmButton = {
                     TextButton(onClick = {
-                        onBackClick()
+                        onNavigateToOnboarding()
                     }) {
                         Text("OK")
                     }

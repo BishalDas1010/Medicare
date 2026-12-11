@@ -1,12 +1,16 @@
 package com.example.madicare.DATABASE
 
 import android.content.Context
+import com.example.madicare.Data.StartupPreferencesHelper
 import com.example.madicare.encryption.EncryptionManager
 import com.example.madicare.encryption.mapper.toDecrypted
 import com.example.madicare.encryption.mapper.toEncrypted
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,6 +20,24 @@ class MedicareRepository @Inject constructor(
     private val encryptionManager: EncryptionManager
 ) {
     private val currentUserId = 1L // Hardcoded for now
+
+    init {
+        CoroutineScope(Dispatchers.IO).launch {
+            val existing = dao.getProfile(currentUserId).firstOrNull()
+            if (existing == null) {
+                dao.insertProfile(
+                    ProfileEntity(
+                        id = currentUserId,
+                        person_Frist_nameval = "Bishal",
+                        person_Last_name = "Das",
+                        emailaddress = "bishal@example.com",
+                        profile_photo = com.example.madicare.R.drawable.google,
+                        phoneNumber = ""
+                    ).toEncrypted(encryptionManager)
+                )
+            }
+        }
+    }
 
     val userProfile: Flow<ProfileEntity?> = dao.getProfile(currentUserId)
         .map { profile -> profile?.toDecrypted(encryptionManager) }
@@ -64,11 +86,16 @@ class MedicareRepository @Inject constructor(
 
         context.getSharedPreferences("medicare_secure_prefs", Context.MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences("app_lock_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        StartupPreferencesHelper(context).resetAll()
     }
 
     // --- Testing & Encryption Verification ---
     suspend fun insertProfile(profile: ProfileEntity) {
         dao.insertProfile(profile.toEncrypted(encryptionManager))
+    }
+
+    suspend fun insertHealthInfo(healthInfo: HealthInfoEntity) {
+        dao.insertHealthInfo(healthInfo)
     }
 
     // --- Test Results ---

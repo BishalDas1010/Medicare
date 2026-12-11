@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     id("org.jetbrains.kotlin.kapt")
     id("com.google.dagger.hilt.android")
+
+    //firebase
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -42,6 +45,7 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        freeCompilerArgs.addAll("-Xskip-metadata-version-check")
     }
 }
 
@@ -92,4 +96,17 @@ dependencies {
 
     // Biometric Authentication
     implementation("androidx.biometric:biometric:1.4.0")
+
+    //firebase
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-auth")
+
+    // Google Sign-In with Credential Manager
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // Facebook Login
+    implementation("com.facebook.android:facebook-login:17.0.0")
 }

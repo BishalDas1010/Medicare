@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.R
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -101,7 +103,7 @@ private fun Avatar(member: FamilyMember, size: Int = 54) {
     ) {
         if (member.avatarRes != null) {
             Image(
-                painter = painterResource(member.avatarRes),
+                painter = safePainterResource(member.avatarRes ?: R.drawable.google, R.drawable.google),
                 contentDescription = member.name,
                 modifier = Modifier.fillMaxSize()
             )

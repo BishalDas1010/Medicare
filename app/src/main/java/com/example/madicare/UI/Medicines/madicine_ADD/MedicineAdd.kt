@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -264,7 +265,7 @@ fun AddMedicineContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = uiState.selectedBottleId),
+                            painter = safePainterResource(id = uiState.selectedBottleId, fallbackId = R.drawable.bluebotttle),
                             contentDescription = "Selected illustration",
                             modifier = Modifier.size(52.dp)
                         )
@@ -855,7 +856,7 @@ fun BottlePickerDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = bottleId),
+                            painter = safePainterResource(id = bottleId, fallbackId = R.drawable.bluebotttle),
                             contentDescription = "Illustration option",
                             modifier = Modifier.size(46.dp)
                         )

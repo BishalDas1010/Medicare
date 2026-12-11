@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.madicare.DATABASE.MedicareRepository
 import com.example.madicare.Setting.settings.Onapplock.AppLockManager
+import com.example.madicare.auth.domain.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ data class SettingsUiState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: MedicareRepository,
+    private val authRepository: AuthRepository,
     private val appLockManager: AppLockManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
@@ -74,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     fun confirmClearAllData() {
         viewModelScope.launch {
             repository.clearAllAppData(context)
+            authRepository.signOut(context)
             _uiState.update { it.copy(showClearDataConfirmation = false, isCleared = true) }
         }
     }
