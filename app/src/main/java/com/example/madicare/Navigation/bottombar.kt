@@ -86,6 +86,15 @@ sealed class Screen(
     object ProfileSetup : Screen("profile_setup", "Profile Setup", Icons.Default.Person)
     object Login : Screen("login", "Login", Icons.Filled.Home)
     object Permission : Screen("permission", "Permission", Icons.Filled.Home)
+    object SignIn : Screen("signin", "Sign In", Icons.Filled.Home)
+    object SignUp : Screen("signup", "Sign Up", Icons.Filled.Home)
+    object ForgotPassword : Screen("forgot_password", "Forgot Password", Icons.Filled.Home)
+    object EmailLinkSent : Screen("email_link_sent?email={email}", "Check Email", Icons.Filled.Home) {
+        fun createRoute(email: String = "") = "email_link_sent?email=$email"
+    }
+    object PhoneOtp : Screen("phone_otp/{verificationId}", "Phone OTP", Icons.Filled.Home) {
+        fun createRoute(verificationId: String) = "phone_otp/$verificationId"
+    }
 }
 
 // Tabs shown in the bar: Home, Medicines, Reports, Family, Settings

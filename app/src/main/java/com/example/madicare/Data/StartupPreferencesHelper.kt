@@ -2,8 +2,12 @@ package com.example.madicare.Data
 
 import android.content.Context
 import androidx.core.content.edit
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class StartupPreferencesHelper(context: Context) {
+@Singleton
+class StartupPreferencesHelper @Inject constructor(@ApplicationContext context: Context) {
     private val prefs = context.getSharedPreferences("startup_session_prefs", Context.MODE_PRIVATE)
 
     var isOnboardingDone: Boolean
@@ -25,6 +29,10 @@ class StartupPreferencesHelper(context: Context) {
     var isProfileSetupDone: Boolean
         get() = prefs.getBoolean("is_profile_setup_done", false)
         set(value) = prefs.edit { putBoolean("is_profile_setup_done", value) }
+
+    var pendingEmail: String
+        get() = prefs.getString("pending_email", "") ?: ""
+        set(value) = prefs.edit { putString("pending_email", value) }
 
     fun resetAll() {
         prefs.edit { clear() }

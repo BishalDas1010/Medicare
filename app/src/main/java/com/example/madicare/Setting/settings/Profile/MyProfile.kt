@@ -70,7 +70,8 @@ import com.example.madicare.R
 @Composable
 fun MyProfile(
     viewModel: ProfileViewModel = hiltViewModel(),
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onUpgradeAccountClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showPhotoPicker by remember { mutableStateOf(false) }
@@ -91,7 +92,7 @@ fun MyProfile(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val avatars = listOf(
-                        R.drawable.google to "Google Avatar",
+                        R.drawable.user to "user",
                         R.drawable.applogo to "App Logo",
                         R.drawable.bluebotttle to "Blue Bottle",
                         R.drawable.orangebottole to "Orange Bottle",
@@ -110,7 +111,7 @@ fun MyProfile(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Image(
-                                painter = safePainterResource(resId, R.drawable.google),
+                                painter = safePainterResource(resId, R.drawable.user),
                                 contentDescription = label,
                                 modifier = Modifier
                                     .size(48.dp)
@@ -188,10 +189,11 @@ fun MyProfile(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = safePainterResource(uiState.profilePhotoRes, R.drawable.google),
+                            painter = safePainterResource(uiState.profilePhotoRes, R.drawable.user),
                             contentDescription = "Profile Picture",
                             modifier = Modifier
-                                .fillMaxSize()
+                                .padding(2.dp)
+                                .fillMaxWidth()
                                 .clip(CircleShape),
                             contentScale = ContentScale.Crop
                         )
@@ -231,13 +233,52 @@ fun MyProfile(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = uiState.email,
+                    text = if (uiState.isGuest) "Guest User" else uiState.email,
                     style = TextStyle(
                         color = subTextColor,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Normal
                     )
                 )
+
+                if (uiState.isGuest) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFFFF8E1),
+                        border = BorderStroke(1.dp, Color(0xFFFFD54F))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Account Status: Guest",
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFF57F17),
+                                fontSize = 16.sp
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "You are using MediCare as a guest. Upgrade your account to link your email/phone and preserve your data.",
+                                fontSize = 12.sp,
+                                color = Color(0xFF5D4037),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = onUpgradeAccountClick,
+                                colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Upgrade Account", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(32.dp))
 

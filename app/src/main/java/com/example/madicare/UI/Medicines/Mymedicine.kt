@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import com.example.madicare.R
+import com.example.madicare.ui.theme.*
 import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,14 +68,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 // ==========================================
 // LOOK (same soft mist / deep teal / amber as the home screen)
 // ==========================================
-private val HmMist = Color(0xFFF3F7F6)
-private val HmTint = Color(0xFFDDEBEC)
-private val HmTintDeep = Color(0xFFC3DCDF)
-private val HmDeep = Color(0xFF12383C)
-private val HmTeal = Color(0xFF2F8F94)
-private val HmAmber = Color(0xFFF0A24B)
-private val HmAmberText = Color(0xFF8A4F08)
-private val HmSoft = HmDeep.copy(alpha = 0.58f)
+private val HmMist = HomeMist
+private val HmTint = HomeTint
+private val HmTintDeep = HomeTintDeep
+private val HmDeep = HomeDeep
+private val HmTeal = HomeTeal
+private val HmAmber = HomeAmber
+private val HmAmberText = HomeAmberText
+private val HmSoft = HomeDeep.copy(alpha = 0.58f)
 
 /** Springy press feedback: shrinks slightly while held, then pops back. */
 private fun Modifier.bounceClick(onClick: () -> Unit): Modifier = composed {
@@ -167,31 +168,6 @@ fun MyMedicinesContent(
     Box(Modifier.fillMaxSize().background(HmMist)) {
         Column(Modifier.fillMaxSize()) {
 
-            // Header: round back button + count chip
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(46.dp)
-                        .bounceClick(onBackClick)
-                        .shadow(
-                            6.dp, CircleShape,
-                            ambientColor = HmDeep.copy(alpha = 0.12f), spotColor = HmDeep.copy(alpha = 0.2f)
-                        )
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = HmDeep, modifier = Modifier.size(22.dp))
-                }
-
-
-            }
 
             // Title
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {

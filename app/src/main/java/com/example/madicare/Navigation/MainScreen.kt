@@ -35,6 +35,9 @@ import com.example.madicare.UI.permissions.PermissionScreen
 import com.example.madicare.UI.report.HealthReportScreen
 import com.example.madicare.auth.presentation.AuthViewModel
 import com.example.madicare.auth.presentation.GuestRestrictionDialog
+import com.example.madicare.auth.presentation.EmailLinkSentScreen
+import com.example.madicare.auth.presentation.SignupScreen
+import com.example.madicare.auth.presentation.PhoneOtpScreen
 
 @Composable
 fun MainAppScreen() {
@@ -108,6 +111,46 @@ fun MainAppScreen() {
                                 popUpTo(Screen.Login.route) { inclusive = true }
                             }
                         },
+                        onNavigateToEmailLinkSent = { email ->
+                            navController.navigate(Screen.EmailLinkSent.createRoute(email))
+                        },
+                        viewModel = authViewModel
+                    )
+                }
+                composable(
+                    route = Screen.EmailLinkSent.route,
+                    arguments = listOf(
+                        navArgument("email") { type = NavType.StringType; defaultValue = "" }
+                    )
+                ) { backStackEntry ->
+                    val email = backStackEntry.arguments?.getString("email") ?: ""
+                    EmailLinkSentScreen(
+                        email = email,
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(Screen.SignUp.route) {
+                    SignupScreen(
+                        onNavigateToLogin = { navController.popBackStack() },
+                        onNavigateToPhoneOtp = { verificationId ->
+                            navController.navigate(Screen.PhoneOtp.createRoute(verificationId))
+                        },
+                        viewModel = authViewModel
+                    )
+                }
+                composable(
+                    route = Screen.PhoneOtp.route,
+                    arguments = listOf(
+                        navArgument("verificationId") { type = NavType.StringType; defaultValue = "" }
+                    )
+                ) { backStackEntry ->
+                    val verificationId = backStackEntry.arguments?.getString("verificationId") ?: ""
+                    PhoneOtpScreen(
+                        verificationId = verificationId,
+                        onVerificationSuccess = {
+                            navController.navigate(Screen.EmailLinkSent.createRoute(authViewModel.pendingSignupEmail))
+                        },
+                        onBackClick = { navController.popBackStack() },
                         viewModel = authViewModel
                     )
                 }
@@ -227,7 +270,10 @@ fun MainAppScreen() {
                 }
                 composable(Screen.Profile.route) {
                     MyProfile(
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        onUpgradeAccountClick = {
+                            navController.navigate(Screen.Login.route)
+                        }
                     )
                 }
             }

@@ -31,7 +31,7 @@ class MedicareRepository @Inject constructor(
                         person_Frist_nameval = "Bishal",
                         person_Last_name = "Das",
                         emailaddress = "bishal@example.com",
-                        profile_photo = com.example.madicare.R.drawable.google,
+                        profile_photo = com.example.madicare.R.drawable.user,
                         phoneNumber = ""
                     ).toEncrypted(encryptionManager)
                 )

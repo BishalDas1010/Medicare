@@ -19,7 +19,7 @@ data class HomeUiState(
     val schedule: List<Medicine> = emptyList(),
     val weekDays: List<DayModel> = emptyList(),
     val isLoading: Boolean = true,
-    val profilePhotoRes: Int = com.example.madicare.R.drawable.google,
+    val profilePhotoRes: Int = com.example.madicare.R.drawable.user,
     val profileName: String = "Bishal Das"
 ) {
     // this is the for the progress bar

@@ -40,7 +40,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.madicare.UI.home.HmDeep
 import com.example.madicare.ui.theme.*
 
 // ==========================================
@@ -103,7 +102,8 @@ private fun Avatar(member: FamilyMember, size: Int = 54) {
     ) {
         if (member.avatarRes != null) {
             Image(
-                painter = safePainterResource(member.avatarRes ?: R.drawable.google, R.drawable.google),
+                //
+                painter = safePainterResource(member.avatarRes ?: R.drawable.user, R.drawable.user),
                 contentDescription = member.name,
                 modifier = Modifier.fillMaxSize()
             )
@@ -183,7 +183,7 @@ fun FamilyCareContent(
                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = FDeep,
                 modifier = Modifier.weight(1f)
             )
-            Icon(Icons.Outlined.Settings, "Settings", tint = HmDeep, modifier = Modifier.size(22.dp))
+         //   Icon(Icons.Outlined.Settings, "Settings", tint = HmDeep, modifier = Modifier.size(22.dp))
         }
 
         Spacer(Modifier.height(26.dp))

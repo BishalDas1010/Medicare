@@ -1,5 +1,6 @@
 package com.example.madicare.auth.presentation
 
+import android.app.Activity
 import android.content.Context
 import android.util.Patterns
 import androidx.compose.runtime.getValue
@@ -7,22 +8,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.madicare.Data.StartupPreferencesHelper
 import com.example.madicare.auth.domain.AuthRepository
 import com.example.madicare.auth.domain.AuthResult
+import com.example.madicare.auth.domain.UiEvent
 import com.example.madicare.auth.domain.UserDomainModel
-import com.google.firebase.auth.AuthCredential
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val prefs: StartupPreferencesHelper
 ) : ViewModel() {
 
     val currentUser: StateFlow<UserDomainModel?> = authRepository.authState.stateIn(
@@ -33,6 +38,14 @@ class AuthViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    private val _uiEvent = Channel<UiEvent>()
+    val uiEvent = _uiEvent.receiveAsFlow()
+
+    // Temporary storage for multi-step signup
+    var pendingSignupName by mutableStateOf("")
+    var pendingSignupEmail by mutableStateOf("")
+    var pendingSignupPhone by mutableStateOf("")
 
     // Guest Restriction Dialog State
     var showGuestDialog by mutableStateOf(false)
@@ -61,17 +74,12 @@ class AuthViewModel @Inject constructor(
             _uiState.value = AuthUiState.Loading
             when (val result = authRepository.signUpWithEmail(email.trim(), password, displayName.trim())) {
                 is AuthResult.Success -> {
+                    authRepository.saveUserProfileToFirestore(displayName, email, "")
                     _uiState.value = AuthUiState.Success(result.user)
                 }
-                is AuthResult.Error -> {
-                    _uiState.value = AuthUiState.Error(result.message)
-                }
-                is AuthResult.AccountAlreadyExists -> {
-                    _uiState.value = AuthUiState.AccountCollision(
-                        credential = result.credential,
-                        message = "An account already exists for ${result.email ?: "this email"}. Sign in to link accounts."
-                    )
-                }
+                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
+                is AuthResult.AccountAlreadyExists -> _uiState.value = AuthUiState.AccountCollision(result.credential, result.email ?: "")
+                else -> {}
             }
         }
     }
@@ -86,18 +94,10 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             when (val result = authRepository.signInWithEmail(email.trim(), password)) {
-                is AuthResult.Success -> {
-                    _uiState.value = AuthUiState.Success(result.user)
-                }
-                is AuthResult.Error -> {
-                    _uiState.value = AuthUiState.Error(result.message)
-                }
-                is AuthResult.AccountAlreadyExists -> {
-                    _uiState.value = AuthUiState.AccountCollision(
-                        credential = result.credential,
-                        message = "This email belongs to an existing account. Sign in to link credentials."
-                    )
-                }
+                is AuthResult.Success -> _uiState.value = AuthUiState.Success(result.user)
+                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
+                is AuthResult.AccountAlreadyExists -> _uiState.value = AuthUiState.AccountCollision(result.credential, result.email ?: "")
+                else -> {}
             }
         }
     }
@@ -106,14 +106,14 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             when (val result = authRepository.signInWithGoogle(idToken)) {
-                is AuthResult.Success -> _uiState.value = AuthUiState.Success(result.user)
-                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
-                is AuthResult.AccountAlreadyExists -> {
-                    _uiState.value = AuthUiState.AccountCollision(
-                        credential = result.credential,
-                        message = "Google account linked to an existing user. Sign in to merge."
-                    )
+                is AuthResult.Success -> {
+                    val user = result.user
+                    authRepository.saveUserProfileToFirestore(user.displayName ?: "", user.email ?: "", "")
+                    _uiState.value = AuthUiState.Success(user)
                 }
+                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
+                is AuthResult.AccountAlreadyExists -> _uiState.value = AuthUiState.AccountCollision(result.credential, result.email ?: "")
+                else -> {}
             }
         }
     }
@@ -124,12 +124,8 @@ class AuthViewModel @Inject constructor(
             when (val result = authRepository.signInWithFacebook(accessToken)) {
                 is AuthResult.Success -> _uiState.value = AuthUiState.Success(result.user)
                 is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
-                is AuthResult.AccountAlreadyExists -> {
-                    _uiState.value = AuthUiState.AccountCollision(
-                        credential = result.credential,
-                        message = "Facebook account linked to an existing user. Sign in to merge."
-                    )
-                }
+                is AuthResult.AccountAlreadyExists -> _uiState.value = AuthUiState.AccountCollision(result.credential, result.email ?: "")
+                else -> {}
             }
         }
     }
@@ -141,6 +137,102 @@ class AuthViewModel @Inject constructor(
                 is AuthResult.Success -> _uiState.value = AuthUiState.Success(result.user)
                 is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
                 else -> _uiState.value = AuthUiState.Error("Guest login failed.")
+            }
+        }
+    }
+
+    fun sendSignInLink(email: String) {
+        if (email.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+            _uiState.value = AuthUiState.Error("Please enter a valid email address.")
+            return
+        }
+
+        prefs.pendingEmail = email.trim()
+
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            when (val result = authRepository.sendSignInLinkToEmail(email.trim())) {
+                is AuthResult.EmailLinkSent -> _uiState.value = AuthUiState.EmailLinkSent(result.email)
+                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
+                else -> _uiState.value = AuthUiState.Error("Failed to send sign-in link.")
+            }
+        }
+    }
+
+    fun signInWithEmailLink(email: String, emailLink: String) {
+        if (email.isBlank() || emailLink.isBlank()) {
+            _uiState.value = AuthUiState.Error("Invalid email or sign-in link.")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            when (val result = authRepository.signInWithEmailLink(email.trim(), emailLink)) {
+                is AuthResult.Success -> {
+                    val user = result.user
+                    authRepository.saveUserProfileToFirestore(user.displayName ?: pendingSignupName, email, pendingSignupPhone)
+                    _uiState.value = AuthUiState.Success(user)
+                }
+                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
+                else -> _uiState.value = AuthUiState.Error("Sign-in with email link failed.")
+            }
+        }
+    }
+
+    fun initiateSignup(activity: Activity, name: String, email: String, phone: String) {
+        if (name.isBlank()) {
+            _uiState.value = AuthUiState.Error("Please enter your full name.")
+            return
+        }
+        if (email.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+            _uiState.value = AuthUiState.Error("Please enter a valid email address.")
+            return
+        }
+        if (phone.isBlank() || phone.length < 10) {
+            _uiState.value = AuthUiState.Error("Please enter a valid phone number with country code.")
+            return
+        }
+
+        pendingSignupName = name.trim()
+        pendingSignupEmail = email.trim()
+        pendingSignupPhone = phone.trim()
+
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            val (isEmailReg, isPhoneReg) = authRepository.checkEmailOrPhoneRegistered(email, phone)
+            if (isEmailReg || isPhoneReg) {
+                _uiState.value = AuthUiState.Error("This email or phone number is already registered. Please sign in.")
+                return@launch
+            }
+
+            authRepository.sendPhoneOtp(
+                activity = activity,
+                phoneNumber = phone.trim(),
+                onCodeSent = { verificationId ->
+                    _uiState.value = AuthUiState.PhoneCodeSent(verificationId, phone.trim())
+                },
+                onError = { error ->
+                    _uiState.value = AuthUiState.Error(error)
+                }
+            )
+        }
+    }
+
+    fun verifyPhoneOtp(verificationId: String, code: String) {
+        if (code.length < 6) {
+            _uiState.value = AuthUiState.Error("Please enter the 6-digit phone verification code.")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            when (val result = authRepository.verifyPhoneOtp(verificationId, code)) {
+                is AuthResult.Success -> {
+                    authRepository.sendSignInLinkToEmail(pendingSignupEmail)
+                    _uiState.value = AuthUiState.EmailLinkSent(pendingSignupEmail)
+                }
+                is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
+                else -> _uiState.value = AuthUiState.Error("Phone OTP verification failed.")
             }
         }
     }

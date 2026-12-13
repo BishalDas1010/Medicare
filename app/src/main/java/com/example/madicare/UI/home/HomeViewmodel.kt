@@ -42,7 +42,7 @@ class HomeViewModel @Inject constructor(
                     if (profile != null) {
                         _uiState.update {
                             it.copy(
-                                profilePhotoRes = profile.profile_photo ?: com.example.madicare.R.drawable.google,
+                                profilePhotoRes = profile.profile_photo ?: com.example.madicare.R.drawable.user,
                                 profileName = "${profile.person_Frist_nameval} ${profile.person_Last_name}".trim().ifBlank { "Bishal Das" }
                             )
                         }

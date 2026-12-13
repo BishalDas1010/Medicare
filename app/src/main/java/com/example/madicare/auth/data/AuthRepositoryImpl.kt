@@ -9,6 +9,7 @@ import com.example.madicare.auth.domain.UserDomainModel
 import com.example.madicare.auth.domain.toDomainModel
 import com.facebook.login.LoginManager
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.ActionCodeSettings
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FacebookAuthProvider
@@ -52,7 +53,6 @@ class AuthRepositoryImpl @Inject constructor(
             val user = firebaseAuth.currentUser
 
             if (user != null && user.isAnonymous) {
-                // Account linking for guest user
                 linkGuestWithCredential(credential)
             } else {
                 val result = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
@@ -65,7 +65,6 @@ class AuthRepositoryImpl @Inject constructor(
                     newUser.updateProfile(profileUpdates).await()
                 }
 
-                // Send email verification
                 newUser?.sendEmailVerification()?.await()
 
                 if (newUser != null) {
@@ -126,10 +125,8 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun sendPasswordReset(email: String): AuthResult {
         return try {
-            firebaseAuth.sendPasswordResetEmail(email).await()
-            val dummyUser = firebaseAuth.currentUser?.toDomainModel()
-                ?: UserDomainModel(uid = "", email = email)
-            AuthResult.Success(dummyUser)
+            firebaseAuth.sendPasswordResetEmail(email.trim()).await()
+            AuthResult.Success(UserDomainModel(uid = "", email = email))
         } catch (e: Exception) {
             handleAuthException(e)
         }
@@ -146,6 +143,109 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun sendSignInLinkToEmail(email: String): AuthResult {
+        return try {
+            val actionCodeSettings = ActionCodeSettings.newBuilder()
+                .setUrl("https://medicare-8ec87.firebaseapp.com/finishSignUp")
+                .setHandleCodeInApp(true)
+                .setAndroidPackageName("com.example.madicare", true, "1")
+                .build()
+
+            firebaseAuth.sendSignInLinkToEmail(email.trim(), actionCodeSettings).await()
+            AuthResult.EmailLinkSent(email.trim())
+        } catch (e: Exception) {
+            handleAuthException(e)
+        }
+    }
+
+    override suspend fun signInWithEmailLink(email: String, emailLink: String): AuthResult {
+        return try {
+            val result = firebaseAuth.signInWithEmailLink(email.trim(), emailLink).await()
+            val user = result.user
+            if (user != null) {
+                AuthResult.Success(user.toDomainModel())
+            } else {
+                AuthResult.Error("Sign in with email link returned null user.")
+            }
+        } catch (e: Exception) {
+            handleAuthException(e)
+        }
+    }
+
+    override suspend fun checkEmailExists(email: String): Boolean {
+        return try {
+            val methods = firebaseAuth.fetchSignInMethodsForEmail(email.trim()).await()
+            !methods.signInMethods.isNullOrEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    override suspend fun sendPhoneOtp(
+        activity: android.app.Activity,
+        phoneNumber: String,
+        onCodeSent: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val options = com.google.firebase.auth.PhoneAuthOptions.newBuilder(firebaseAuth)
+            .setPhoneNumber(phoneNumber.trim())
+            .setTimeout(60L, java.util.concurrent.TimeUnit.SECONDS)
+            .setActivity(activity)
+            .setCallbacks(object : com.google.firebase.auth.PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+                override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
+                }
+
+                override fun onVerificationFailed(e: com.google.firebase.FirebaseException) {
+                    onError(e.localizedMessage ?: "Phone verification failed")
+                }
+
+                override fun onCodeSent(
+                    verificationId: String,
+                    token: com.google.firebase.auth.PhoneAuthProvider.ForceResendingToken
+                ) {
+                    onCodeSent(verificationId)
+                }
+            })
+            .build()
+        com.google.firebase.auth.PhoneAuthProvider.verifyPhoneNumber(options)
+    }
+
+    override suspend fun verifyPhoneOtp(verificationId: String, code: String): AuthResult {
+        return try {
+            val credential = com.google.firebase.auth.PhoneAuthProvider.getCredential(verificationId, code)
+            signInOrLinkCredential(credential)
+        } catch (e: Exception) {
+            handleAuthException(e)
+        }
+    }
+
+    override suspend fun saveUserProfileToFirestore(name: String, email: String, phone: String): AuthResult {
+        val user = firebaseAuth.currentUser
+            ?: return AuthResult.Error("No authenticated user to save profile.")
+
+        return try {
+            val userModel = UserFirestoreModel(
+                uid = user.uid,
+                name = name,
+                email = email,
+                phone = phone,
+                isAnonymous = user.isAnonymous,
+                providers = user.providerData.mapNotNull { it.providerId },
+                createdAt = System.currentTimeMillis()
+            )
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            firestore.collection("users").document(user.uid).set(userModel)
+            AuthResult.Success(user.toDomainModel())
+        } catch (_: Exception) {
+            AuthResult.Success(user.toDomainModel())
+        }
+    }
+
+    override suspend fun checkEmailOrPhoneRegistered(email: String, phone: String): Pair<Boolean, Boolean> {
+        val isEmailRegistered = checkEmailExists(email)
+        return Pair(isEmailRegistered, false)
+    }
+
     override suspend fun linkGuestWithCredential(credential: AuthCredential): AuthResult {
         val user = firebaseAuth.currentUser
             ?: return AuthResult.Error("No active guest account to link.")
@@ -159,7 +259,6 @@ class AuthRepositoryImpl @Inject constructor(
                 AuthResult.Error("Account linking returned null user.")
             }
         } catch (e: FirebaseAuthUserCollisionException) {
-            // Credential already belongs to another existing account
             AuthResult.AccountAlreadyExists(
                 credential = credential,
                 email = user.email ?: e.email
@@ -171,17 +270,11 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun signOut(context: Context) {
         try {
-            // Firebase Sign Out
             firebaseAuth.signOut()
-
-            // Facebook SDK Logout
             LoginManager.getInstance().logOut()
-
-            // Google Credential Manager state clear
             val credentialManager = CredentialManager.create(context)
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
         } catch (_: Exception) {
-            // Ignore sign out cleanup errors
         }
     }
 
@@ -211,7 +304,7 @@ class AuthRepositoryImpl @Inject constructor(
     ): AuthResult {
         val message = when (e) {
             is FirebaseAuthWeakPasswordException -> "Password is too weak. Please use at least 6 characters."
-            is FirebaseAuthInvalidCredentialsException -> "Invalid email or password format."
+            is FirebaseAuthInvalidCredentialsException -> "Invalid credentials or email link format."
             is FirebaseAuthUserCollisionException -> {
                 if (credential != null) {
                     return AuthResult.AccountAlreadyExists(credential, email ?: e.email)

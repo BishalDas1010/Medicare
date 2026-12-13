@@ -9,4 +9,5 @@ sealed interface AuthResult {
     data class Success(val user: UserDomainModel) : AuthResult
     data class Error(val message: String, val exception: Throwable? = null) : AuthResult
     data class AccountAlreadyExists(val credential: AuthCredential, val email: String?) : AuthResult
+    data class EmailLinkSent(val email: String) : AuthResult
 }

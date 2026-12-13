@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,19 +17,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.LockReset
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +46,7 @@ import com.example.madicare.R
 import com.example.madicare.auth.presentation.AuthUiState
 import com.example.madicare.auth.presentation.AuthViewModel
 import com.example.madicare.ui.theme.*
+import com.example.madicare.util.safePainterResource
 import com.facebook.CallbackManager
 import com.facebook.FacebookCallback
 import com.facebook.FacebookException
@@ -62,24 +62,36 @@ private enum class AuthScreenMode {
     FORGOT_PASSWORD
 }
 
+// ---------------------------------------------------------------
+// 1. Stateful entry point (uses Hilt). Not previewable.
+// ---------------------------------------------------------------
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit = {},
     onSkip: () -> Unit = {},
+    onNavigateToEmailLinkSent: (String) -> Unit = {},
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-
     var mode by remember { mutableStateOf(AuthScreenMode.LOGIN) }
 
     // Handle Auth UI States
     LaunchedEffect(uiState) {
         when (val state = uiState) {
             is AuthUiState.Success -> {
-                Toast.makeText(context, "Welcome ${state.user.displayName ?: state.user.email ?: "User"}!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    "Welcome ${state.user.displayName ?: state.user.email ?: "User"}!",
+                    Toast.LENGTH_SHORT
+                ).show()
                 viewModel.resetUiState()
                 onLoginSuccess()
+            }
+            is AuthUiState.EmailLinkSent -> {
+                Toast.makeText(context, "Sign-in link sent to ${state.email}", Toast.LENGTH_LONG).show()
+                viewModel.resetUiState()
+                onNavigateToEmailLinkSent(state.email)
             }
             is AuthUiState.Error -> {
                 Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
@@ -97,54 +109,69 @@ fun LoginScreen(
         }
     }
 
+    LoginScreenContent(
+        uiState = uiState,
+        mode = mode,
+        onModeChange = { mode = it },
+        onSignInWithEmail = { email, password -> viewModel.signInWithEmail(email, password) },
+        onSkipGuest = {
+            viewModel.signInAnonymously()
+            onSkip()
+        },
+        onGoogleSignInClick = {
+            launchGoogleSignIn(
+                context = context,
+                onSuccess = { idToken -> viewModel.signInWithGoogle(idToken) },
+                onError = { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
+            )
+        },
+        onFacebookSignInClick = {
+            launchFacebookLogin(
+                context = context,
+                onSuccess = { accessToken -> viewModel.signInWithFacebook(accessToken) },
+                onError = { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
+            )
+        },
+        onSignUp = { email, _, _ -> viewModel.sendSignInLink(email) },
+        onSendResetLink = { email -> viewModel.sendPasswordReset(email) }
+    )
+}
+
+// ---------------------------------------------------------------
+// 2. Stateless content. Previewable — no Hilt, no ViewModel.
+// ---------------------------------------------------------------
+@Composable
+private fun LoginScreenContent(
+    uiState: AuthUiState,
+    mode: AuthScreenMode,
+    onModeChange: (AuthScreenMode) -> Unit,
+    onSignInWithEmail: (String, String) -> Unit,
+    onSkipGuest: () -> Unit,
+    onGoogleSignInClick: () -> Unit,
+    onFacebookSignInClick: () -> Unit,
+    onSignUp: (String, String, String) -> Unit,
+    onSendResetLink: (String) -> Unit
+) {
     Box(modifier = Modifier.fillMaxSize()) {
         when (mode) {
-            AuthScreenMode.LOGIN -> {
-                LoginFormContent(
-                    onSignInWithEmail = { email, password ->
-                        viewModel.signInWithEmail(email, password)
-                    },
-                    onSkipGuest = {
-                        viewModel.signInAnonymously()
-                        onSkip()
-                    },
-                    onGoogleSignInClick = {
-                        launchGoogleSignIn(
-                            context = context,
-                            onSuccess = { idToken -> viewModel.signInWithGoogle(idToken) },
-                            onError = { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
-                        )
-                    },
-                    onFacebookSignInClick = {
-                        launchFacebookLogin(
-                            context = context,
-                            onSuccess = { accessToken -> viewModel.signInWithFacebook(accessToken) },
-                            onError = { error -> Toast.makeText(context, error, Toast.LENGTH_SHORT).show() }
-                        )
-                    },
-                    onNavigateToSignUp = { mode = AuthScreenMode.SIGN_UP },
-                    onNavigateToForgotPassword = { mode = AuthScreenMode.FORGOT_PASSWORD }
-                )
-            }
-            AuthScreenMode.SIGN_UP -> {
-                SignUpFormContent(
-                    onSignUp = { email, password, fullName ->
-                        viewModel.signUpWithEmail(email, password, fullName)
-                    },
-                    onNavigateToLogin = { mode = AuthScreenMode.LOGIN }
-                )
-            }
-            AuthScreenMode.FORGOT_PASSWORD -> {
-                Forgetpassword(
-                    onBackClick = { mode = AuthScreenMode.LOGIN },
-                    onSendResetLink = { email ->
-                        viewModel.sendPasswordReset(email)
-                    }
-                )
-            }
+            AuthScreenMode.LOGIN -> LoginFormContent(
+                onSignInWithEmail = onSignInWithEmail,
+                onSkipGuest = onSkipGuest,
+                onGoogleSignInClick = onGoogleSignInClick,
+                onFacebookSignInClick = onFacebookSignInClick,
+                onNavigateToSignUp = { onModeChange(AuthScreenMode.SIGN_UP) },
+                onNavigateToForgotPassword = { onModeChange(AuthScreenMode.FORGOT_PASSWORD) }
+            )
+            AuthScreenMode.SIGN_UP -> SignUpFormContent(
+                onSignUp = onSignUp,
+                onNavigateToLogin = { onModeChange(AuthScreenMode.LOGIN) }
+            )
+            AuthScreenMode.FORGOT_PASSWORD -> Forgetpassword(
+                onBackClick = { onModeChange(AuthScreenMode.LOGIN) },
+                onSendResetLink = onSendResetLink
+            )
         }
 
-        // Loading Overlay
         if (uiState is AuthUiState.Loading) {
             Box(
                 modifier = Modifier
@@ -152,7 +179,7 @@ fun LoginScreen(
                     .background(Color.Black.copy(alpha = 0.3f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = PrimaryGreen)
+                CircularProgressIndicator(color = Color(0xFF16A34A))
             }
         }
     }
@@ -167,161 +194,275 @@ private fun LoginFormContent(
     onNavigateToSignUp: () -> Unit,
     onNavigateToForgotPassword: () -> Unit
 ) {
+    var showEmailForm by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Spacer(modifier = Modifier.height(24.dp))
+    val primaryGreen = Color(0xFF16A34A)
 
-        Text(
-            text = "Welcome Back",
-            fontSize = 38.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.Black
-        )
-        Text(
-            text = "Sign in to continue",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextGray
-        )
+    Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+        if (!showEmailForm) {
+            // --- NEW LANDING PAGE DESIGN ---
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(80.dp))
 
-        Spacer(modifier = Modifier.height(8.dp))
+                // Medical Logo (Heart with Cross)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(100.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = "Logo Background",
+                        tint = primaryGreen,
+                        modifier = Modifier.size(90.dp)
+                    )
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Cross",
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
 
-        CustomTextField(
-            label = "Email",
-            value = email,
-            onValueChange = { email = it },
-            placeholder = "yourname@example.com",
-            keyboardType = KeyboardType.Email
-        )
+                Spacer(modifier = Modifier.height(24.dp))
 
-        CustomTextField(
-            label = "Password",
-            value = password,
-            onValueChange = { password = it },
-            placeholder = "********",
-            isPassword = true,
-            isPasswordVisible = passwordVisible,
-            onVisibilityToggle = { passwordVisible = !passwordVisible }
-        )
+                Text(
+                    text = "Welcome Back!",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Sign in to continue with MediCare",
+                    fontSize = 14.sp,
+                    color = TextGray
+                )
 
-        Text(
-            text = "Forgot Password?",
-            color = PrimaryGreen,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickable { onNavigateToForgotPassword() }
-        )
+                Spacer(modifier = Modifier.height(40.dp))
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = { onSignInWithEmail(email, password) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-            shape = RoundedCornerShape(18.dp)
-        ) {
-            Text(
-                text = "Sign In",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        OutlinedButton(
-            onClick = onSkipGuest,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            shape = RoundedCornerShape(18.dp)
-        ) {
-            Text(
-                text = "Continue as Guest",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = PrimaryGreen
-            )
-        }
-
-        // Divider with Text
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
-            Text(
-                text = " or continue with ",
-                color = TextGray,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray)
-        }
-
-        // Social Buttons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SocialIconButton(
-                onClick = onGoogleSignInClick,
-                iconContent = {
+                // Continue with Google
+                LoginOptionButton(text = "Continue with Google", onClick = onGoogleSignInClick) {
                     Icon(
                         painter = safePainterResource(R.drawable.google, R.drawable.google),
-                        contentDescription = "Google Sign-In",
+                        contentDescription = "Google",
                         modifier = Modifier.size(24.dp),
                         tint = Color.Unspecified
                     )
                 }
-            )
-            Spacer(modifier = Modifier.width(24.dp))
-            SocialIconButton(
-                onClick = onFacebookSignInClick,
-                iconContent = {
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Continue with Email
+                LoginOptionButton(text = "Continue with Email", onClick = { showEmailForm = true }) {
+                    Icon(Icons.Default.Email, contentDescription = "Email", tint = Color(0xFF424242))
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Continue with as gust
+                LoginOptionButton(text = "Continue as Guest", onClick = onFacebookSignInClick) {
+                    Icon(Icons.Default.Phone, contentDescription = "Phone", tint = Color(0xFF424242))
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Divider "or"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFE0E0E0))
                     Text(
-                        text = "f",
-                        fontSize = 24.sp,
+                        text = "or",
+                        color = TextGray,
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFE0E0E0))
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Log In Button
+                Button(
+                    onClick = { showEmailForm = true },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                    shape = RoundedCornerShape(28.dp)
+                ) {
+                    Text(text = "Log In", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Sign Up Link
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Don't have an account? ", color = TextGray, fontSize = 14.sp)
+                    Text(
+                        "Sign Up",
+                        color = primaryGreen,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1877F2)
+                        modifier = Modifier.clickable { onNavigateToSignUp() }
                     )
                 }
+
+                Spacer(modifier = Modifier.height(160.dp)) // Space for bottom wave
+            }
+
+            // Bottom Wave Graphic
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .align(Alignment.BottomCenter)
+            ) {
+                val path = Path().apply {
+                    moveTo(0f, 60f)
+                    cubicTo(
+                        size.width * 0.3f, 0f,
+                        size.width * 0.7f, 120f,
+                        size.width, 60f
+                    )
+                    lineTo(size.width, size.height)
+                    lineTo(0f, size.height)
+                    close()
+                }
+                drawPath(path = path, color = Color(0xFFE8F5E9))
+            }
+
+        } else {
+            // --- EMAIL / PASSWORD FORM (Triggered by Email or Log In buttons) ---
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Back button
+                IconButton(
+                    onClick = { showEmailForm = false },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(Color(0xFFF5F5F5), CircleShape)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "Welcome Back",
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.Black
+                )
+                Text(
+                    text = "Sign in with your email",
+                    fontSize = 16.sp,
+                    color = TextGray
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                CustomTextField(
+                    label = "Email",
+                    value = email,
+                    onValueChange = { email = it },
+                    placeholder = "yourname@example.com",
+                    keyboardType = KeyboardType.Email
+                )
+
+                CustomTextField(
+                    label = "Password",
+                    value = password,
+                    onValueChange = { password = it },
+                    placeholder = "********",
+                    isPassword = true,
+                    isPasswordVisible = passwordVisible,
+                    onVisibilityToggle = { passwordVisible = !passwordVisible }
+                )
+
+                Text(
+                    text = "Forgot Password?",
+                    color = primaryGreen,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .clickable { onNavigateToForgotPassword() }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = { onSignInWithEmail(email, password) },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                    shape = RoundedCornerShape(28.dp)
+                ) {
+                    Text(text = "Sign In", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onSkipGuest,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE0E0E0))
+                ) {
+                    Text(
+                        text = "Continue as Guest",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryGreen
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LoginOptionButton(
+    text: String,
+    onClick: () -> Unit,
+    iconContent: @Composable () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+        contentPadding = PaddingValues(horizontal = 20.dp)
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier.align(Alignment.CenterStart)
+            ) {
+                iconContent()
+            }
+            Text(
+                text = text,
+                modifier = Modifier.align(Alignment.Center),
+                color = Color.Black,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
             )
         }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        // Bottom Text
-        Text(
-            text = buildAnnotatedString {
-                append("Don't have an account? ")
-                withStyle(style = SpanStyle(color = PrimaryGreen, fontWeight = FontWeight.Bold)) {
-                    append("Sign Up")
-                }
-            },
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickable { onNavigateToSignUp() },
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Light,
-            color = Color.Black
-        )
     }
 }
 
@@ -401,7 +542,6 @@ private fun SignUpFormContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Terms Checkbox
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
@@ -409,14 +549,14 @@ private fun SignUpFormContent(
             Checkbox(
                 checked = termsAccepted,
                 onCheckedChange = { termsAccepted = it },
-                colors = CheckboxDefaults.colors(checkedColor = PrimaryGreen),
+                colors = CheckboxDefaults.colors(checkedColor = Color(0xFF16A34A)),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = buildAnnotatedString {
                     append("I agree to the ")
-                    withStyle(style = SpanStyle(color = PrimaryGreen, fontWeight = FontWeight.Medium)) {
+                    withStyle(style = SpanStyle(color = Color(0xFF16A34A), fontWeight = FontWeight.Medium)) {
                         append("Terms & Privacy Policy")
                     }
                 },
@@ -442,7 +582,7 @@ private fun SignUpFormContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(text = "Sign Up", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -457,7 +597,7 @@ private fun SignUpFormContent(
             Text("Already have an account? ", color = TextGray, fontSize = 14.sp)
             Text(
                 "Sign In",
-                color = PrimaryGreen,
+                color = Color(0xFF16A34A),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 modifier = Modifier.clickable { onNavigateToLogin() }
@@ -590,13 +730,17 @@ fun CustomTextField(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             singleLine = true,
-            visualTransformation = if (isPassword && !isPasswordVisible) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = if (isPassword) KeyboardType.Password else keyboardType),
+            visualTransformation = if (isPassword && !isPasswordVisible)
+                PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (isPassword) KeyboardType.Password else keyboardType
+            ),
             trailingIcon = if (isPassword) {
                 {
                     IconButton(onClick = { onVisibilityToggle?.invoke() }) {
                         Icon(
-                            imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            imageVector = if (isPasswordVisible) Icons.Default.Visibility
+                            else Icons.Default.VisibilityOff,
                             contentDescription = "Toggle Password Visibility",
                             tint = TextGray
                         )
@@ -608,33 +752,12 @@ fun CustomTextField(
 }
 
 @Composable
-fun SocialIconButton(
-    onClick: () -> Unit,
-    iconContent: @Composable () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(width = 100.dp, height = 64.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .border(
-                width = 1.dp,
-                color = Color(0xFFE1E6EA),
-                shape = RoundedCornerShape(20.dp)
-            )
-            .background(Color.White)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        iconContent()
-    }
-}
-
-@Composable
 fun Forgetpassword(
     onBackClick: () -> Unit = {},
     onSendResetLink: (String) -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
+    val primaryGreen = Color(0xFF16A34A)
 
     Column(
         modifier = Modifier
@@ -644,7 +767,6 @@ fun Forgetpassword(
             .padding(horizontal = 28.dp)
             .padding(top = 50.dp, bottom = 30.dp)
     ) {
-        // Back Button
         Box(
             modifier = Modifier
                 .size(46.dp)
@@ -662,7 +784,6 @@ fun Forgetpassword(
 
         Spacer(modifier = Modifier.height(35.dp))
 
-        // Illustration
         Box(
             modifier = Modifier
                 .size(100.dp)
@@ -674,14 +795,13 @@ fun Forgetpassword(
             Icon(
                 imageVector = Icons.Default.LockReset,
                 contentDescription = "Reset Password",
-                tint = PrimaryGreen,
+                tint = primaryGreen,
                 modifier = Modifier.size(52.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(35.dp))
 
-        // Heading
         Text(
             text = "Forgot Password?",
             fontSize = 30.sp,
@@ -714,10 +834,7 @@ fun Forgetpassword(
             onValueChange = { email = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
-                Text(
-                    "example@gmail.com",
-                    color = TextGray
-                )
+                Text("example@gmail.com", color = TextGray)
             },
             leadingIcon = {
                 Icon(
@@ -728,11 +845,9 @@ fun Forgetpassword(
             },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email
-            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = PrimaryGreen,
+                focusedBorderColor = primaryGreen,
                 unfocusedBorderColor = Color(0xFFDCE3E8),
                 focusedContainerColor = Color(0xFFF8FAFA),
                 unfocusedContainerColor = Color(0xFFF8FAFA)
@@ -751,9 +866,7 @@ fun Forgetpassword(
                 .fillMaxWidth()
                 .height(60.dp),
             shape = RoundedCornerShape(30.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PrimaryGreen
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = primaryGreen)
         ) {
             Text(
                 text = "Send Reset Link  →",
@@ -770,29 +883,54 @@ fun Forgetpassword(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "Remember your password? ",
-                color = TextGray,
-                fontSize = 14.sp
-            )
-
+            Text("Remember your password? ", color = TextGray, fontSize = 14.sp)
             Text(
                 "Sign In",
-                color = PrimaryGreen,
+                color = primaryGreen,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                modifier = Modifier.clickable {
-                    onBackClick()
-                }
+                modifier = Modifier.clickable { onBackClick() }
             )
         }
     }
 }
 
-@Preview(showBackground = true, name = "Login Screen")
+// ---------------------------------------------------------------
+// 3. Previews
+// ---------------------------------------------------------------
+@Preview(showBackground = true, name = "Login Screen", showSystemUi = true)
 @Composable
-fun PreviewLoginScreen() {
+private fun PreviewLoginScreen() {
     MaterialTheme {
-        LoginScreen()
+        LoginFormContent(
+            onSignInWithEmail = { _, _ -> },
+            onSkipGuest = {},
+            onGoogleSignInClick = {},
+            onFacebookSignInClick = {},
+            onNavigateToSignUp = {},
+            onNavigateToForgotPassword = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Sign Up Screen", showSystemUi = true)
+@Composable
+private fun PreviewSignUpScreen() {
+    MaterialTheme {
+        SignUpFormContent(
+            onSignUp = { _, _, _ -> },
+            onNavigateToLogin = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Forgot Password Screen", showSystemUi = true)
+@Composable
+private fun PreviewForgotPasswordScreen() {
+    MaterialTheme {
+        Forgetpassword(
+            onBackClick = {},
+            onSendResetLink = {}
+        )
     }
 }

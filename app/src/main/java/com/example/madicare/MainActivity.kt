@@ -1,35 +1,63 @@
 package com.example.madicare
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.madicare.ui.theme.MadicareTheme
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import com.example.madicare.Navigation.BottomNavigationBar
+import com.example.madicare.Data.StartupPreferencesHelper
 import com.example.madicare.Navigation.MainAppScreen
-import com.example.madicare.Navigation.Screen
-import com.example.madicare.UI.home.MedicineAppScreen
+import com.example.madicare.ui.theme.MadicareTheme
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
+
+    @Inject
+    lateinit var prefs: StartupPreferencesHelper
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        handleEmailLinkIntent(intent)
+
         setContent {
             MadicareTheme {
                 MainAppScreen()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleEmailLinkIntent(intent)
+    }
+
+    private fun handleEmailLinkIntent(intent: Intent?) {
+        val intentUri = intent?.data?.toString() ?: return
+        if (firebaseAuth.isSignInWithEmailLink(intentUri)) {
+            val email = prefs.pendingEmail
+            if (email.isNotBlank()) {
+                firebaseAuth.signInWithEmailLink(email, intentUri)
+                    .addOnSuccessListener {
+                        prefs.isLoggedIn = true
+                        prefs.pendingEmail = ""
+                        Toast.makeText(this, "Successfully signed in via Email Link!", Toast.LENGTH_SHORT).show()
+                        recreate()
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Sign in failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+            } else {
+                Toast.makeText(this, "Please enter your email to complete sign-in.", Toast.LENGTH_LONG).show()
             }
         }
     }

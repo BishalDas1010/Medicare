@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.madicare.DATABASE.MedicareRepository
 import com.example.madicare.DATABASE.ProfileEntity
 import com.example.madicare.R
+import com.example.madicare.auth.domain.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,13 +20,15 @@ data class ProfileUiState(
     val lastName: String = "Das",
     val email: String = "bishal@example.com",
     val phoneNumber: String = "",
-    val profilePhotoRes: Int = R.drawable.google,
+    val profilePhotoRes: Int = R.drawable.user,
+    val isGuest: Boolean = false,
     val isLoading: Boolean = false
 )
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val repository: MedicareRepository
+    private val repository: MedicareRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<ProfileUiState> = repository.userProfile
@@ -35,7 +38,8 @@ class ProfileViewModel @Inject constructor(
                 lastName = profile?.person_Last_name ?: "Das",
                 email = profile?.emailaddress ?: "bishal@example.com",
                 phoneNumber = profile?.phoneNumber ?: "",
-                profilePhotoRes = profile?.profile_photo ?: R.drawable.google,
+                profilePhotoRes = profile?.profile_photo ?: R.drawable.user,
+                isGuest = authRepository.currentUser?.isAnonymous == true,
                 isLoading = false
             )
         }
