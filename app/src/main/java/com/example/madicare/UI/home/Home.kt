@@ -359,21 +359,21 @@ private fun TopBar(
     ) {
 
         // Left circular Add button
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .border(1.dp, colors.lineColor, CircleShape)
-                .clickable { onAddClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Add Medicine",
-                tint = colors.textPrimary,
-                modifier = Modifier.size(23.dp)
-            )
-        }
+//        Box(
+//            modifier = Modifier
+//                .size(42.dp)
+//                .clip(CircleShape)
+//                .border(1.dp, colors.lineColor, CircleShape)
+//                .clickable { onAddClick() },
+//            contentAlignment = Alignment.Center
+//        ) {
+////            Icon(
+////                imageVector = Icons.Default.Add,
+////                contentDescription = "Add Medicine",
+////                tint = colors.textPrimary,
+////                modifier = Modifier.size(23.dp)
+////            )
+//        }
 
         // Center greeting
         Column(

@@ -28,9 +28,9 @@ class MedicareRepository @Inject constructor(
                 dao.insertProfile(
                     ProfileEntity(
                         id = currentUserId,
-                        person_Frist_nameval = "Bishal",
-                        person_Last_name = "Das",
-                        emailaddress = "bishal@example.com",
+                        person_Frist_nameval = "user frist name",
+                        person_Last_name = "last name",
+                        emailaddress = "@example.com",
                         profile_photo = com.example.madicare.R.drawable.user,
                         phoneNumber = ""
                     ).toEncrypted(encryptionManager)

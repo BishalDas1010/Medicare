@@ -24,15 +24,36 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+//This annotation tells Hilt (Dependency Injection framework)
+// that this ViewModel should be created and managed through Hilt.
 @HiltViewModel
-class AuthViewModel @Inject constructor(
+class AuthViewModel
+@Inject constructor(
+    //to perform authentication operations.
     private val authRepository: AuthRepository,
+    // to access saved preferences.
     private val prefs: StartupPreferencesHelper
 ) : ViewModel() {
 
+
+    /*
+    * sateFlow<UserdomainModel?> -> this mean the current user store in this dataformat or nullable
+    * this used when the user login the app
+    *
+    *
+    *
+    * stateIn() converts a regular Flow into a StateFlow.
+    * */
     val currentUser: StateFlow<UserDomainModel?> = authRepository.authState.stateIn(
+        /*
+->         Scope means the lifetime or boundary within which a coroutine is allowed to run.
+         It means the coroutine works as long as the AuthViewModel is alive.
+         When the ViewModel is destroyed, its coroutines are automatically cancelled.
+         */
         scope = viewModelScope,
+//It means StateFlow listens to the repository while the UI is observing it and stops listening after 5 seconds when no one is observing.
         started = SharingStarted.WhileSubscribed(5000),
+
         initialValue = authRepository.currentUser
     )
 

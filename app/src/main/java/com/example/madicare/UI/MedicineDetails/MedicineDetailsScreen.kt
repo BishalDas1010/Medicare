@@ -32,6 +32,7 @@ import com.example.madicare.R
 import com.example.madicare.util.safePainterResource
 
 import com.example.madicare.ui.theme.*
+import com.google.common.collect.Multimaps.index
 
 // ==========================================
 // 1. STATEFUL SCREEN (Hooks up to ViewModel)
@@ -193,7 +194,7 @@ fun MedicineDetailsContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "${uiState.remaining}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                            Text(text = "${uiState.remaining}", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
                             Text(text = " / ${uiState.total}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextGray)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(text = "tablets remaining", fontSize = 12.sp, color = TextGray)
@@ -262,7 +263,17 @@ fun MedicineDetailsContent(
 
             uiState.schedule.forEach { dose ->
                 DoseScheduleItem(dose)
-                Spacer(modifier = Modifier.height(10.dp))
+
+                     Spacer(Modifier.height(0.5.dp))
+                    HorizontalDivider(
+                        modifier = Modifier.padding(
+                            start = 16.dp,   // ← where line starts
+                            end = 16.dp      // ← where line ends
+                        ),
+                        thickness = 0.5.dp, color = Color.LightGray)
+                   // Spacer(Modifier.height(1.dp))
+
+
             }
 
             Spacer(modifier = Modifier.height(24.dp))

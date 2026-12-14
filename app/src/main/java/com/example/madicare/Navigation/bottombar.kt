@@ -60,6 +60,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.madicare.UI.ONbording2.PrimaryGreen
+import com.example.madicare.ui.theme.BorderColor
 
 // 1. Navigation routes (unchanged)
 sealed class Screen(
@@ -107,9 +109,13 @@ val bottomNavItems = listOf(
 )
 
 // Same colours as before
-private val NavDeep = Color(0xFF12383C)
-private val NavSoft = NavDeep.copy(alpha = 0.58f)
-private val NavLine = Color(0xFFC3DCDF)
+
+private val NavDeep = PrimaryGreen
+private val NavSoft = PrimaryGreen.copy(alpha = 0.58f)
+private val NavLine = BorderColor
+
+// Medicine App Bottom Navigation
+
 
 private val BarShape = RoundedCornerShape(50)
 

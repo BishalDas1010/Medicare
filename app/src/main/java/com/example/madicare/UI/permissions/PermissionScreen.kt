@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.madicare.ui.theme.*
@@ -98,5 +99,44 @@ fun PermissionItem(text: String) {
             .padding(12.dp)
     ) {
         Text(text, fontSize = 13.sp, color = TextMain)
+    }
+}
+
+// ==========================================
+// PREVIEWS
+// ==========================================
+
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    device = "id:pixel_5",
+    name = "Permission Screen"
+)
+@Composable
+fun PreviewPermissionScreen() {
+    MaterialTheme {
+        PermissionScreen(onPermissionsHandled = {})
+    }
+}
+
+@Preview(
+    showBackground = true,
+    device = "id:pixel_5",
+    name = "Permission Items"
+)
+@Composable
+fun PreviewPermissionItems() {
+    MaterialTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ScreenBg)
+                .padding(16.dp)
+        ) {
+            PermissionItem("• Notifications: For pill reminders and alerts")
+            PermissionItem("• Exact Alarms: For precise medication timing")
+            PermissionItem("• Camera / Storage: For prescriptions and profile")
+            PermissionItem("• Internet State: For syncing and cloud backup")
+        }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.madicare.R
 import com.example.madicare.util.safePainterResource
@@ -102,7 +103,6 @@ private fun Avatar(member: FamilyMember, size: Int = 54) {
     ) {
         if (member.avatarRes != null) {
             Image(
-                //
                 painter = safePainterResource(member.avatarRes ?: R.drawable.user, R.drawable.user),
                 contentDescription = member.name,
                 modifier = Modifier.fillMaxSize()
@@ -133,7 +133,8 @@ fun FamilyCareScreen(
     onAddClick: () -> Unit = {},
     onInviteClick: () -> Unit = {},
     onMemberClick: (String) -> Unit = {},
-    onMemberMenuClick: (String) -> Unit = {}
+    onMemberMenuClick: (String) -> Unit = {},
+    emptyImageRes: Int? = null
 ) {
     val members by viewModel.members.collectAsState()
 
@@ -146,7 +147,8 @@ fun FamilyCareScreen(
             viewModel.onMemberSelected(id)
             onMemberClick(id)
         },
-        onMemberMenuClick = onMemberMenuClick
+        onMemberMenuClick = onMemberMenuClick,
+        emptyImageRes = emptyImageRes
     )
 }
 
@@ -160,7 +162,8 @@ fun FamilyCareContent(
     onAddClick: () -> Unit = {},
     onInviteClick: () -> Unit = {},
     onMemberClick: (String) -> Unit = {},
-    onMemberMenuClick: (String) -> Unit = {}
+    onMemberMenuClick: (String) -> Unit = {},
+    emptyImageRes: Int? = null
 ) {
     Column(
         Modifier
@@ -183,7 +186,6 @@ fun FamilyCareContent(
                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = FDeep,
                 modifier = Modifier.weight(1f)
             )
-         //   Icon(Icons.Outlined.Settings, "Settings", tint = HmDeep, modifier = Modifier.size(22.dp))
         }
 
         Spacer(Modifier.height(26.dp))
@@ -192,7 +194,10 @@ fun FamilyCareContent(
 
         if (members.isEmpty()) {
             // SHOW EMPTY STATE
-            EmptyFamilyState(onAddClick = onAddClick)
+            EmptyFamilyState(
+                onAddClick = onAddClick,
+                emptyImageRes = emptyImageRes
+            )
         } else {
             // SHOW MEMBER LIST
             members.forEach { member ->
@@ -231,7 +236,7 @@ fun FamilyCareContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(FTint.copy(alpha = 0.7f))
-                .padding(vertical = 6.dp)
+              //  .padding(vertical = 6.dp)
         ) {
             NotifyRow(Icons.Outlined.Medication, FTeal, "When you take a medicine")
             NotifyRow(Icons.Outlined.Warning, FAmber, "When a dose is not confirmed")
@@ -245,7 +250,10 @@ fun FamilyCareContent(
 // EMPTY STATE COMPOSABLE
 // ==========================================
 @Composable
-private fun EmptyFamilyState(onAddClick: () -> Unit) {
+private fun EmptyFamilyState(
+    onAddClick: () -> Unit,
+    emptyImageRes: Int? = null
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -253,21 +261,31 @@ private fun EmptyFamilyState(onAddClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Image/Icon Placeholder
+        // Rounded-corner image container
         Box(
             modifier = Modifier
-                .size(120.dp)
-                .clip(CircleShape)
+//                .width(180.dp)
+//                .height(140.dp)
+                .clip(RoundedCornerShape(32.dp))
                 .background(FTint),
             contentAlignment = Alignment.Center
         ) {
-            // You can replace this Icon with an Image(painter = painterResource(...)) later
-            Icon(
-                imageVector = Icons.Outlined.Group,
-                contentDescription = "No members",
-                tint = FTeal,
-                modifier = Modifier.size(60.dp)
-            )
+            if (emptyImageRes != null) {
+                Image(
+                    painter = safePainterResource(emptyImageRes, R.drawable.user),
+                    contentDescription = "No family members",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                // Fallback illustration when no drawable is supplied
+                Icon(
+                    painter = painterResource(R.drawable.family),
+                    contentDescription = "No members",
+                    tint = Color.Unspecified,
+                    modifier = Modifier.fillMaxSize().padding(bottom = - 5.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -303,7 +321,7 @@ private fun EmptyFamilyState(onAddClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "Add Member",
                 fontSize = 16.sp,
@@ -656,6 +674,8 @@ fun PreviewFamilyCareEmpty() {
         FamilyCareContent(members = emptyList())
     }
 }
+
+
 
 @Preview(showBackground = true, device = "id:pixel_5", name = "Member Status")
 @Composable

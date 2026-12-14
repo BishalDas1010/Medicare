@@ -70,6 +70,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.madicare.Setting.settings.Onapplock.PinKeypadOverlay
+import com.example.madicare.Setting.settings.backupAndSync.BackupSyncContent
+import com.example.madicare.Setting.settings.backupAndSync.BackupSyncUiState
+import com.example.madicare.Setting.settings.systempermision.SystemRemindersPermissionScreen
 import com.example.madicare.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,14 +100,82 @@ fun SettingsScreen(
     onNavigateToOnboarding: () -> Unit = {}
 ) {
     val settingsState by viewModel.uiState.collectAsState()
-    var selectedSetting by remember { mutableStateOf<String?>(null) }
+    SettingsScreenContent(
+        settingsState = settingsState,
+        userName = userName,
+        reminderSound = reminderSound,
+        theme = theme,
+        backupSync = backupSync,
+        appLock = appLock,
+        language = language,
+        appData = appData,
+        onBackClick = onBackClick,
+        onAccountClick = onAccountClick,
+        onNotificationsClick = onNotificationsClick,
+        onReminderSoundClick = onReminderSoundClick,
+        onThemeClick = onThemeClick,
+        onBackupSyncClick = onBackupSyncClick,
+        onAppLockClick = onAppLockClick,
+        onLanguageClick = onLanguageClick,
+        onAboutClick = onAboutClick,
+        onClearDataClick = onClearDataClick,
+        onNavigateToTestCenter = onNavigateToTestCenter,
+        onNavigateToOnboarding = onNavigateToOnboarding,
+        onClearDataClicked = { viewModel.onClearDataClicked() },
+        onCancelClearData = { viewModel.cancelClearData() },
+        onConfirmClearAllData = { viewModel.confirmClearAllData() },
+        onPinDigitEntered = { viewModel.onPinDigitEntered(it) },
+        onPinDelete = { viewModel.onPinDelete() }
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreenContent(
+    settingsState: SettingsUiState = SettingsUiState(),
+    userName: String = "Bishal Das",
+    reminderSound: String = "Nature",
+    theme: String = "System",
+    backupSync: String = "On",
+    appLock: String = "Off",
+    language: String = "English",
+    appData: String = "Appdata",
+    onBackClick: () -> Unit = {},
+    onAccountClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
+    onReminderSoundClick: () -> Unit = {},
+    onThemeClick: () -> Unit = {},
+    onBackupSyncClick: () -> Unit = {},
+    onAppLockClick: () -> Unit = {},
+    onLanguageClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
+    onClearDataClick: () -> Unit = {},
+    onNavigateToTestCenter: () -> Unit = {},
+    onNavigateToOnboarding: () -> Unit = {},
+    onClearDataClicked: () -> Unit = {},
+    onCancelClearData: () -> Unit = {},
+    onConfirmClearAllData: () -> Unit = {},
+    onPinDigitEntered: (Char) -> Unit = {},
+    onPinDelete: () -> Unit = {}
+) {
+    var selectedSetting by remember { mutableStateOf<String?>(null) }
+//this manage the screen
     if (selectedSetting == "System Reminders & Permissions") {
         SystemRemindersPermissionScreen(
             onBack = { selectedSetting = null }
         )
         return
-    } else if (selectedSetting != null) {
+    } else if (selectedSetting == "Backup & Sync" ){
+        BackupSyncContent(
+            uiState = BackupSyncUiState(
+                isAutoBackupEnabled = true,
+                isGoogleAccountConnected = true,
+                lastBackupTime = "14 Dec 2026 • 10:15 AM"
+            )
+        )
+        return
+    }else if (selectedSetting != null) {
+
         PlaceholderDetailScreen(
             title = selectedSetting!!,
             onBack = { selectedSetting = null }
@@ -159,32 +230,32 @@ fun SettingsScreen(
                 // App Preferences
                 SectionHeader("App Preferences")
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Notifications",
-                        tint = TextMain,
-                        modifier = Modifier.size(30.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Text(
-                        text = "Notification",
-                        modifier = Modifier.weight(1f)
-                    )
-                    var isToggled by rememberSaveable { mutableStateOf(false) }
-
-                    Switch(
-                        checked = isToggled,
-                        onCheckedChange = { isToggled = it }
-                    )
-                }
+//                Row(
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(horizontal = 16.dp, vertical = 12.dp),
+//                    verticalAlignment = Alignment.CenterVertically
+//                ) {
+//                    Icon(
+//                        imageVector = Icons.Outlined.Notifications,
+//                        contentDescription = "Notifications",
+//                        tint = TextMain,
+//                        modifier = Modifier.size(30.dp)
+//                    )
+//
+//                    Spacer(modifier = Modifier.width(16.dp))
+//
+//                    Text(
+//                        text = "Notification",
+//                        modifier = Modifier.weight(1f)
+//                    )
+//                    var isToggled by rememberSaveable { mutableStateOf(false) }
+//
+//                    Switch(
+//                        checked = isToggled,
+//                        onCheckedChange = { isToggled = it }
+//                    )
+   //             }
 
                 SettingRow(
                     Icons.Outlined.Notifications,
@@ -250,7 +321,7 @@ fun SettingsScreen(
                     "Clear all data",
                     appData,
                     onClick = {
-                        viewModel.onClearDataClicked()
+                        onClearDataClicked()
                     }
                 )
 
@@ -272,16 +343,16 @@ fun SettingsScreen(
         // Dialogs & PIN Overlay for Clear All Data
         if (settingsState.showClearDataConfirmation) {
             AlertDialog(
-                onDismissRequest = { viewModel.cancelClearData() },
+                onDismissRequest = onCancelClearData,
                 title = { Text("Clear All Data") },
                 text = { Text("Are you sure you want to delete all medicines, profile, and app data? This action cannot be undone.") },
                 confirmButton = {
-                    TextButton(onClick = { viewModel.confirmClearAllData() }) {
+                    TextButton(onClick = onConfirmClearAllData) {
                         Text("Delete Everything", color = Color.Red)
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { viewModel.cancelClearData() }) {
+                    TextButton(onClick = onCancelClearData) {
                         Text("Cancel")
                     }
                 }
@@ -294,9 +365,9 @@ fun SettingsScreen(
                 subtitle = settingsState.errorMessage ?: "Enter your 4-digit PIN to authorize clearing data",
                 enteredPinLength = settingsState.enteredPin.length,
                 showBiometric = false,
-                onDigitClick = { viewModel.onPinDigitEntered(it) },
-                onDeleteClick = { viewModel.onPinDelete() },
-                onCancel = { viewModel.cancelClearData() },
+                onDigitClick = onPinDigitEntered,
+                onDeleteClick = onPinDelete,
+                onCancel = onCancelClearData,
                 onBiometricClick = {}
             )
         }
@@ -501,166 +572,166 @@ private fun SettingRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+//@OptIn(ExperimentalMaterial3Api::class)
+//@Composable
+//private fun SystemRemindersPermissionScreen(
+//    onBack: () -> Unit
+//) {
+//    val context = LocalContext.current
+//
+//    Scaffold(
+//        topBar = {
+//            TopAppBar(
+//                title = {
+//                    Text(
+//                        "System Reminders & Permissions",
+//                        fontWeight = FontWeight.SemiBold,
+//                        fontSize = 18.sp
+//                    )
+//                },
+//                navigationIcon = {
+//                    IconButton(onClick = onBack) {
+//                        Icon(
+//                            Icons.AutoMirrored.Filled.ArrowBack,
+//                            contentDescription = "Back",
+//                            tint = TextMain
+//                        )
+//                    }
+//                },
+//                colors = TopAppBarDefaults.topAppBarColors(
+//                    containerColor = ScreenBg,
+//                    titleContentColor = TextMain
+//                ),
+//                windowInsets = WindowInsets(0, 0, 0, 0)
+//            )
+//        },
+//        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+//        containerColor = ScreenBg
+//    ) { paddingValues ->
+//        Column(
+//            modifier = Modifier
+//                .fillMaxSize()
+//                .padding(paddingValues)
+//                .verticalScroll(rememberScrollState())
+//                .padding(16.dp),
+//            verticalArrangement = Arrangement.spacedBy(12.dp)
+//        ) {
+//            Card(
+//                colors = CardDefaults.cardColors(containerColor = LightGreenBg),
+//                shape = RoundedCornerShape(16.dp),
+//                modifier = Modifier.fillMaxWidth()
+//            ) {
+//                Column(modifier = Modifier.padding(16.dp)) {
+//                    Text(
+//                        text = "Why Permissions Are Required",
+//                        fontWeight = FontWeight.Bold,
+//                        fontSize = 16.sp,
+//                        color = PrimaryGreen
+//                    )
+//                    Spacer(modifier = Modifier.height(6.dp))
+//                    Text(
+//                        text = "MediCare relies on system alarms and notifications to ensure you never miss your medication schedule. Below are the required permissions for system reminders to function reliably:",
+//                        fontSize = 13.sp,
+//                        color = TextMain
+//                    )
+//                }
+//            }
+//
+//            PermissionItemCard(
+//                title = "Exact Alarm Permission",
+//                subtitle = "SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM",
+//                description = "Required to trigger medication reminders precisely at your scheduled times without delay.",
+//                isGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+//                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager
+//                    alarmManager?.canScheduleExactAlarms() == true
+//                } else {
+//                    true
+//                }
+//            )
+//
+//            PermissionItemCard(
+//                title = "Notification Permission",
+//                subtitle = "POST_NOTIFICATIONS",
+//                description = "Required on Android 13 (API 33) and above to display medicine reminder alerts in your notification bar.",
+//                isGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+//                    ContextCompat.checkSelfPermission(
+//                        context,
+//                        android.Manifest.permission.POST_NOTIFICATIONS
+//                    ) == PackageManager.PERMISSION_GRANTED
+//                } else {
+//                    true
+//                }
+//            )
+//
+//            PermissionItemCard(
+//                title = "Full-Screen Intent Reminder",
+//                subtitle = "USE_FULL_SCREEN_INTENT",
+//                description = "Allows incoming medicine alarms to show full-screen alerts and sound alarms even when your phone is locked or screen is off.",
+//                isGranted = true
+//            )
+//
+//            PermissionItemCard(
+//                title = "Boot Completed Receiver",
+//                subtitle = "RECEIVE_BOOT_COMPLETED",
+//                description = "Automatically restores all active medication alarms and schedules after your device restarts.",
+//                isGranted = true
+//            )
+//
+//            Spacer(modifier = Modifier.height(8.dp))
+//
+//            Card(
+//                colors = CardDefaults.cardColors(containerColor = CardBg),
+//                shape = RoundedCornerShape(12.dp),
+//                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+//                modifier = Modifier
+//                    .fillMaxWidth()
+//                    .clickable {
+//                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+//                            data = Uri.fromParts("package", context.packageName, null)
+//                        }
+//                        context.startActivity(intent)
+//                    }
+//            ) {
+//                Row(
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(16.dp),
+//                    verticalAlignment = Alignment.CenterVertically
+//                ) {
+//                    Icon(
+//                        Icons.Default.Info,
+//                        contentDescription = null,
+//                        tint = PrimaryGreen,
+//                        modifier = Modifier.size(24.dp)
+//                    )
+//                    Spacer(modifier = Modifier.width(12.dp))
+//                    Column(modifier = Modifier.weight(1f)) {
+//                        Text(
+//                            text = "Open System App Settings",
+//                            fontWeight = FontWeight.Bold,
+//                            fontSize = 14.sp,
+//                            color = TextMain
+//                        )
+//                        Text(
+//                            text = "Tap here to manage permissions and alarms in system settings",
+//                            fontSize = 12.sp,
+//                            color = TextSub
+//                        )
+//                    }
+//                    Icon(
+//                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+//                        contentDescription = null,
+//                        tint = TextMain,
+//                        modifier = Modifier.size(20.dp)
+//                    )
+//                }
+//            }
+//        }
+//    }
+//}
+
 @Composable
-private fun SystemRemindersPermissionScreen(
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "System Reminders & Permissions",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 18.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextMain
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ScreenBg,
-                    titleContentColor = TextMain
-                ),
-                windowInsets = WindowInsets(0, 0, 0, 0)
-            )
-        },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = ScreenBg
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = LightGreenBg),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Why Permissions Are Required",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = PrimaryGreen
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "MediCare relies on system alarms and notifications to ensure you never miss your medication schedule. Below are the required permissions for system reminders to function reliably:",
-                        fontSize = 13.sp,
-                        color = TextMain
-                    )
-                }
-            }
-
-            PermissionItemCard(
-                title = "Exact Alarm Permission",
-                subtitle = "SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM",
-                description = "Required to trigger medication reminders precisely at your scheduled times without delay.",
-                isGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager
-                    alarmManager?.canScheduleExactAlarms() == true
-                } else {
-                    true
-                }
-            )
-
-            PermissionItemCard(
-                title = "Notification Permission",
-                subtitle = "POST_NOTIFICATIONS",
-                description = "Required on Android 13 (API 33) and above to display medicine reminder alerts in your notification bar.",
-                isGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        android.Manifest.permission.POST_NOTIFICATIONS
-                    ) == PackageManager.PERMISSION_GRANTED
-                } else {
-                    true
-                }
-            )
-
-            PermissionItemCard(
-                title = "Full-Screen Intent Reminder",
-                subtitle = "USE_FULL_SCREEN_INTENT",
-                description = "Allows incoming medicine alarms to show full-screen alerts and sound alarms even when your phone is locked or screen is off.",
-                isGranted = true
-            )
-
-            PermissionItemCard(
-                title = "Boot Completed Receiver",
-                subtitle = "RECEIVE_BOOT_COMPLETED",
-                description = "Automatically restores all active medication alarms and schedules after your device restarts.",
-                isGranted = true
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                shape = RoundedCornerShape(12.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        context.startActivity(intent)
-                    }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = null,
-                        tint = PrimaryGreen,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Open System App Settings",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = TextMain
-                        )
-                        Text(
-                            text = "Tap here to manage permissions and alarms in system settings",
-                            fontSize = 12.sp,
-                            color = TextSub
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = TextMain,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PermissionItemCard(
+fun PermissionItemCard(
     title: String,
     subtitle: String,
     description: String,
@@ -718,6 +789,7 @@ private fun PermissionItemCard(
 @Composable
 private fun SettingsScreenPreview() {
     MaterialTheme {
-        SettingsScreen()
+        // Use SettingsScreenContent in preview to avoid HiltViewModel factory creation errors (BridgeContext)
+        SettingsScreenContent()
     }
 }

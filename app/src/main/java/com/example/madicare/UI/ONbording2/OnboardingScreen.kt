@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 // --- Colors ---
-val PrimaryGreen = Color(0xFF1B8F4C)
+val PrimaryGreen = Color(0xFF0E5A38)
 val TextDark = Color(0xFF1E1E1E)
 val TextGrey = Color(0xFF757575)
 val BorderGrey = Color(0xFFE0E0E0)
