@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -29,7 +30,13 @@ import com.example.madicare.UI.MedicineDetails.MedicineDetailsScreen
 import com.example.madicare.UI.Medicines.MyMedicinesScreen
 import com.example.madicare.UI.Medicines.madicine_ADD.AddMedicineScreen
 import com.example.madicare.UI.Onbordingscreen.OnboardingScreen
-import com.example.madicare.UI.familymemeber.FamilyCareScreen
+import com.example.madicare.UI.familymemeber.addmeber.family.FamilyCareRoute
+import com.example.madicare.UI.familymemeber.addmeber.family.InviteFamilyMemberRoute
+import com.example.madicare.ui.family.FamilyScreen
+import com.example.madicare.ui.family.AddFamilyMemberScreen
+import com.example.madicare.ui.family.CaregiverDetailScreen
+import com.example.madicare.ui.family.FamilyViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.madicare.UI.home.MedicineAppScreen
 import com.example.madicare.UI.permissions.PermissionScreen
 import com.example.madicare.UI.report.HealthReportScreen
@@ -69,6 +76,8 @@ fun MainAppScreen() {
 
     val appLockViewModel: AppLockViewModel = hiltViewModel()
     val appLockState by appLockViewModel.uiState.collectAsState()
+    val familyViewModel: FamilyViewModel = hiltViewModel()
+    val familyUiState by familyViewModel.uiState.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -226,7 +235,44 @@ fun MainAppScreen() {
                     )
                 }
                 composable(Screen.Family.route) {
-                    FamilyCareScreen()
+                    FamilyScreen(
+                        uiState = familyUiState,
+                        onTabSelected = { familyViewModel.setSelectedTab(it) },
+                        onAddFamilyMemberClick = { navController.navigate(Screen.AddFamilyMember.route) },
+                        onMemberClick = { patientUid -> navController.navigate(Screen.CaregiverDetail.createRoute(patientUid)) },
+                        onRevokeAccess = { caregiverUid -> familyViewModel.revokeAccess(caregiverUid) },
+                        onRemoveMember = { patientUid -> familyViewModel.removeFamilyMember(patientUid) },
+                        onEmailChanged = { familyViewModel.updateCaregiverEmail(it) },
+                        onCodeDigitChanged = { index, digit -> familyViewModel.updateCodeDigit(index, digit) },
+                        onConnectClick = { familyViewModel.verifyAndFindInvite() },
+                        onAcceptInvite = { familyViewModel.acceptInvite() },
+                        onDismissDialog = { familyViewModel.dismissConfirmDialog() }
+                    )
+                }
+                composable(Screen.AddFamilyMember.route) {
+                    AddFamilyMemberScreen(
+                        uiState = familyUiState,
+                        onNicknameChanged = { familyViewModel.updateNickname(it) },
+                        onGenerateCode = { familyViewModel.generateInviteCode() },
+                        onShareCode = { familyViewModel.shareInviteCode() },
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(
+                    route = Screen.CaregiverDetail.route,
+                    arguments = listOf(navArgument("patientUid") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val patientUid = backStackEntry.arguments?.getString("patientUid") ?: ""
+
+                    LaunchedEffect(patientUid) {
+                        familyViewModel.selectPatient(patientUid)
+                    }
+
+                    CaregiverDetailScreen(
+                        patientName = "Family Member",
+                        doseEvents = familyUiState.selectedPatientDoseEvents,
+                        onBackClick = { navController.popBackStack() }
+                    )
                 }
                 composable(Screen.AppLock.route) {
                     AppLockScreen(

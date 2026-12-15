@@ -1,4 +1,4 @@
-package com.example.madicare.UI.familymemeber
+package com.example.madicare.UI.familymemeber.addmeber.family
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.*
@@ -37,6 +38,9 @@ import com.example.madicare.R
 import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,6 +127,43 @@ private fun SectionTitle(text: String) {
     Text(text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = FDeep)
 }
 
+@Composable
+fun FamilyCareRoute(
+    viewModel: FamilyCareViewModel = hiltViewModel(),
+    onBackClick: () -> Unit = {},
+    onInviteMemberClick: () -> Unit = {},
+    onMemberClick: (Long) -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            viewModel.clearMessage()
+        }
+    }
+
+    val familyMembers = uiState.familyMembers.map { profile ->
+        FamilyMember(
+            id = profile.id.toString(),
+            name = "${profile.person_Frist_nameval} ${profile.person_Last_name}",
+            relation = profile.allergies?.ifBlank { profile.profileType } ?: profile.profileType,
+            sharingOn = true,
+            notificationsOn = true
+        )
+    }
+
+    FamilyCareContent(
+        members = familyMembers,
+        onBack = onBackClick,
+        onInviteClick = onInviteMemberClick,
+        onMemberClick = { idStr ->
+            idStr.toLongOrNull()?.let { onMemberClick(it) }
+        }
+    )
+}
+
 // ==========================================
 // SCREEN 1: FAMILY CARE (Stateful Route)
 // ==========================================
@@ -130,25 +171,15 @@ private fun SectionTitle(text: String) {
 fun FamilyCareScreen(
     viewModel: FamilyViewModel = viewModel(),
     onBack: () -> Unit = {},
-    onAddClick: () -> Unit = {},
     onInviteClick: () -> Unit = {},
     onMemberClick: (String) -> Unit = {},
     onMemberMenuClick: (String) -> Unit = {},
     emptyImageRes: Int? = null
 ) {
-    val members by viewModel.members.collectAsState()
-
-    FamilyCareContent(
-        members = members,
-        onBack = onBack,
-        onAddClick = onAddClick,
-        onInviteClick = onInviteClick,
-        onMemberClick = { id ->
-            viewModel.onMemberSelected(id)
-            onMemberClick(id)
-        },
-        onMemberMenuClick = onMemberMenuClick,
-        emptyImageRes = emptyImageRes
+    FamilyCareRoute(
+        onBackClick = onBack,
+        onInviteMemberClick = onInviteClick,
+        onMemberClick = { id -> onMemberClick(id.toString()) }
     )
 }
 
@@ -159,7 +190,6 @@ fun FamilyCareScreen(
 fun FamilyCareContent(
     members: List<FamilyMember>,
     onBack: () -> Unit = {},
-    onAddClick: () -> Unit = {},
     onInviteClick: () -> Unit = {},
     onMemberClick: (String) -> Unit = {},
     onMemberMenuClick: (String) -> Unit = {},
@@ -195,7 +225,7 @@ fun FamilyCareContent(
         if (members.isEmpty()) {
             // SHOW EMPTY STATE
             EmptyFamilyState(
-                onAddClick = onAddClick,
+                onInviteClick = onInviteClick,
                 emptyImageRes = emptyImageRes
             )
         } else {
@@ -251,7 +281,7 @@ fun FamilyCareContent(
 // ==========================================
 @Composable
 private fun EmptyFamilyState(
-    onAddClick: () -> Unit,
+    onInviteClick: () -> Unit,
     emptyImageRes: Int? = null
 ) {
     Column(
@@ -264,8 +294,7 @@ private fun EmptyFamilyState(
         // Rounded-corner image container
         Box(
             modifier = Modifier
-//                .width(180.dp)
-//                .height(140.dp)
+                .size(120.dp)
                 .clip(RoundedCornerShape(32.dp))
                 .background(FTint),
             contentAlignment = Alignment.Center
@@ -283,7 +312,7 @@ private fun EmptyFamilyState(
                     painter = painterResource(R.drawable.family),
                     contentDescription = "No members",
                     tint = Color.Unspecified,
-                    modifier = Modifier.fillMaxSize().padding(bottom = - 5.dp)
+                    modifier = Modifier.size(64.dp)
                 )
             }
         }
@@ -309,21 +338,21 @@ private fun EmptyFamilyState(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Big Add Button
+        // Big Invite Button
         Row(
             Modifier
                 .height(52.dp)
-                .famBounceClick(onAddClick)
+                .famBounceClick(onInviteClick)
                 .clip(RoundedCornerShape(26.dp))
                 .background(FTeal)
                 .padding(horizontal = 32.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.GroupAdd, null, tint = Color.White, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Add Member",
+                text = "Invite Family Member",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -640,24 +669,62 @@ private fun StockRow(stock: MedicineStock) {
 // PREVIEWS (Using local mock data)
 // ==========================================
 private val previewMembers = listOf(
-    FamilyMember("1", "Ramesh Das", "You - Patient", sharingOn = true),
-    FamilyMember("2", "Maa", "Family Member", notificationsOn = true)
-)
-
-private val previewStatus = MemberStatusUiState(
-    member = previewMembers[0],
-    dateText = "Today, 28 Oct 2026",
-    doses = listOf(
-        MemberDose("Paracetamol", "Daily", "8:00 AM", DoseStatus.TAKEN),
-        MemberDose("Vitamin D3", "Daily", "2:00 PM", DoseStatus.WAITING),
-        MemberDose("BP Medicine", "Daily", "8:00 PM", DoseStatus.WAITING)
+    FamilyMember(
+        "1",
+        "Ramesh Das",
+        "You - Patient",
+        sharingOn = true
     ),
-    stocks = listOf(
-        MedicineStock("Paracetamol", 20, 30),
-        MedicineStock("Vitamin D3", 15, 30),
-        MedicineStock("BP Medicine", 8, 30)
+    FamilyMember(
+        "2",
+        "Maa",
+        "Family Member",
+        notificationsOn = true
     )
 )
+
+private val previewStatus =
+    MemberStatusUiState(
+        member = previewMembers[0],
+        dateText = "Today, 28 Oct 2026",
+        doses = listOf(
+            MemberDose(
+                "Paracetamol",
+                "Daily",
+                "8:00 AM",
+                DoseStatus.TAKEN
+            ),
+            MemberDose(
+                "Vitamin D3",
+                "Daily",
+                "2:00 PM",
+                DoseStatus.WAITING
+            ),
+            MemberDose(
+                "BP Medicine",
+                "Daily",
+                "8:00 PM",
+                DoseStatus.WAITING
+            )
+        ),
+        stocks = listOf(
+            MedicineStock(
+                "Paracetamol",
+                20,
+                30
+            ),
+            MedicineStock(
+                "Vitamin D3",
+                15,
+                30
+            ),
+            MedicineStock(
+                "BP Medicine",
+                8,
+                30
+            )
+        )
+    )
 
 @Preview(showBackground = true, device = "id:pixel_5", name = "Family Care (With Members)")
 @Composable

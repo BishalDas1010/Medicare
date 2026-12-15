@@ -259,10 +259,20 @@ class AuthRepositoryImpl @Inject constructor(
                 AuthResult.Error("Account linking returned null user.")
             }
         } catch (e: FirebaseAuthUserCollisionException) {
-            AuthResult.AccountAlreadyExists(
-                credential = credential,
-                email = user.email ?: e.email
-            )
+            try {
+                val result = firebaseAuth.signInWithCredential(credential).await()
+                val existingUser = result.user
+                if (existingUser != null) {
+                    AuthResult.Success(existingUser.toDomainModel())
+                } else {
+                    AuthResult.AccountAlreadyExists(
+                        credential = credential,
+                        email = user.email ?: e.email
+                    )
+                }
+            } catch (ex: Exception) {
+                handleAuthException(ex, credential)
+            }
         } catch (e: Exception) {
             handleAuthException(e, credential)
         }

@@ -1,4 +1,4 @@
-package com.example.madicare.UI.addmeber
+package com.example.madicare.UI.familymemeber.addmeber
 
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel

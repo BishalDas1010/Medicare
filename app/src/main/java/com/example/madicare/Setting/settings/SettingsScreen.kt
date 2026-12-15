@@ -70,8 +70,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.madicare.Setting.settings.Onapplock.PinKeypadOverlay
-import com.example.madicare.Setting.settings.backupAndSync.BackupSyncContent
-import com.example.madicare.Setting.settings.backupAndSync.BackupSyncUiState
+import com.example.madicare.Setting.settings.backupAndSync.BackupSyncRoute
 import com.example.madicare.Setting.settings.systempermision.SystemRemindersPermissionScreen
 import com.example.madicare.ui.theme.*
 
@@ -166,12 +165,8 @@ fun SettingsScreenContent(
         )
         return
     } else if (selectedSetting == "Backup & Sync" ){
-        BackupSyncContent(
-            uiState = BackupSyncUiState(
-                isAutoBackupEnabled = true,
-                isGoogleAccountConnected = true,
-                lastBackupTime = "14 Dec 2026 • 10:15 AM"
-            )
+        BackupSyncRoute(
+            onBackClick = { selectedSetting = null }
         )
         return
     }else if (selectedSetting != null) {

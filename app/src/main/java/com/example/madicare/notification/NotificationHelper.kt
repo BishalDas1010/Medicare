@@ -197,4 +197,29 @@ class NotificationHelper @Inject constructor(
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(medicineId.toInt())
     }
+
+    fun showFamilyMissedDoseNotification(memberId: String, memberName: String) {
+        val channelId = "family_alerts_channel"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "Family Health & Adherence Alerts",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Alerts when family members miss doses or need attention"
+            }
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(channel)
+        }
+
+        val builder = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.bluebotttle)
+            .setContentTitle("Family Alert: Missed Dose")
+            .setContentText("$memberName missed a scheduled medicine dose. Tap to view details.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.notify(memberId.hashCode(), builder.build())
+    }
 }

@@ -12,7 +12,20 @@
           "package_name": "com.example.madicare"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "749330400998-vnan13ncqll0tdttc0tn6mbup0bt6cja.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.madicare",
+            "certificate_hash": "d507d061176995a61de6e0b7d9a25337130200a1"
+          }
+        },
+        {
+          "client_id": "749330400998-a2c73k373njaur9ohfeb0n5t3gtrgavu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAtPFjCmRPYbELSMeecZ3rc2f8NrXc57HM"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "749330400998-a2c73k373njaur9ohfeb0n5t3gtrgavu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

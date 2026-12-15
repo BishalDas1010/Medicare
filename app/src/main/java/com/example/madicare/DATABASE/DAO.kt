@@ -6,32 +6,52 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-// --- DAOs (Data Access Objects) ---
-// WHY: DAOs are interfaces that define how we interact with the database. We don't write SQL queries in the UI or ViewModel.
-// HOW IT CONNECTS: The Repository calls these methods. Room generates the actual SQL code behind the scenes.
 @Dao
 interface MedicareDao {
-    // WHY: Returns a Flow<ProfileEntity?>. Flow is an asynchronous stream. If the database updates, the Flow emits the new data automatically.
-    // HOW IT CONNECTS: The Repository collects this Flow, which the ViewModel observes, which updates the UI.
     @Query("SELECT * FROM profile_details WHERE id = :userId LIMIT 1")
     fun getProfile(userId: Long): Flow<ProfileEntity?>
 
-    // WHAT: Fetches all medicines for a user, ordered by time.
-    @Query("SELECT * FROM medicine_details WHERE userId = :userId ORDER BY time ASC")
+    @Query("SELECT * FROM profile_details WHERE id = :userId LIMIT 1")
+    suspend fun getProfileSync(userId: Long): ProfileEntity?
+
+    @Query("SELECT * FROM profile_details WHERE isDeleted = 0")
+    fun getAllProfiles(): Flow<List<ProfileEntity>>
+
+    @Query("SELECT * FROM profile_details WHERE isDeleted = 0")
+    suspend fun getAllProfilesSync(): List<ProfileEntity>
+
+    @Query("SELECT * FROM medicine_details WHERE userId = :userId AND isDeleted = 0 ORDER BY time ASC")
     fun getMedicines(userId: Long): Flow<List<medicine_details>>
+
+    @Query("SELECT * FROM medicine_details WHERE profileId = :profileId AND isDeleted = 0 ORDER BY time ASC")
+    fun getMedicinesForProfile(profileId: Long): Flow<List<medicine_details>>
+
+    @Query("SELECT * FROM medicine_details WHERE userId = :userId")
+    suspend fun getAllMedicinesSync(userId: Long): List<medicine_details>
+
+    @Query("SELECT * FROM medicine_details WHERE syncId = :syncId LIMIT 1")
+    suspend fun getMedicineBySyncId(syncId: String): medicine_details?
 
     @Query("SELECT * FROM health_info WHERE userId = :userId LIMIT 1")
     fun getHealthInfo(userId: Long): Flow<HealthInfoEntity?>
 
-    @Query("SELECT * FROM doctor_visits WHERE userId = :userId ORDER BY visitDate DESC")
+    @Query("SELECT * FROM health_info WHERE userId = :userId LIMIT 1")
+    suspend fun getHealthInfoSync(userId: Long): HealthInfoEntity?
+
+    @Query("SELECT * FROM doctor_visits WHERE userId = :userId AND isDeleted = 0 ORDER BY visitDate DESC")
     fun getDoctorVisits(userId: Long): Flow<List<DoctorVisitEntity>>
 
-    // WHY: @Insert with REPLACE strategy means if an item with the same Primary Key exists, it will overwrite it instead of crashing.
+    @Query("SELECT * FROM doctor_visits WHERE userId = :userId")
+    suspend fun getDoctorVisitsSync(userId: Long): List<DoctorVisitEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertProfile(profile: ProfileEntity): Long // Returns the newly generated ID
+    suspend fun insertProfile(profile: ProfileEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMedicine(medicine: medicine_details): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMedicines(medicines: List<medicine_details>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHealthInfo(healthInfo: HealthInfoEntity)
@@ -39,11 +59,17 @@ interface MedicareDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDoctorVisit(visit: DoctorVisitEntity)
 
-    @Query("UPDATE Medicine_details SET isTaken = :isTaken WHERE mediId = :medicineId")
-    suspend fun updateMedicineTakenStatus(medicineId: Long, isTaken: Boolean)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDoctorVisits(visits: List<DoctorVisitEntity>)
 
-    @Query("UPDATE Medicine_details SET remainingTablets = :remaining WHERE mediId = :medicineId")
-    suspend fun updateRemainingTablets(medicineId: Long, remaining: Int)
+    @Query("UPDATE Medicine_details SET isTaken = :isTaken, updatedAt = :updatedAt WHERE mediId = :medicineId")
+    suspend fun updateMedicineTakenStatus(medicineId: Long, isTaken: Boolean, updatedAt: Long = System.currentTimeMillis())
+
+    @Query("UPDATE Medicine_details SET remainingTablets = :remaining, updatedAt = :updatedAt WHERE mediId = :medicineId")
+    suspend fun updateRemainingTablets(medicineId: Long, remaining: Int, updatedAt: Long = System.currentTimeMillis())
+
+    @Query("UPDATE Medicine_details SET isDeleted = 1, updatedAt = :updatedAt WHERE mediId = :medicineId")
+    suspend fun softDeleteMedicine(medicineId: Long, updatedAt: Long = System.currentTimeMillis())
 
     @Query("DELETE FROM Medicine_details WHERE mediId = :medicineId")
     suspend fun deleteMedicine(medicineId: Long)
@@ -61,22 +87,50 @@ interface MedicareDao {
     suspend fun clearAllDoctorVisits()
 
     // --- Test Results ---
-    @Query("SELECT * FROM test_results")
+    @Query("SELECT * FROM test_results WHERE isDeleted = 0")
     fun getAllTestResults(): Flow<List<TestResultEntity>>
+
+    @Query("SELECT * FROM test_results")
+    suspend fun getAllTestResultsSync(): List<TestResultEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdateTestResult(result: TestResultEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTestResults(results: List<TestResultEntity>)
 
     @Query("DELETE FROM test_results")
     suspend fun clearTestResults()
 
     // --- Reminder Event Logs ---
-    @Query("SELECT * FROM reminder_event_logs ORDER BY timestamp DESC")
+    @Query("SELECT * FROM reminder_event_logs WHERE isDeleted = 0 ORDER BY timestamp DESC")
     fun getAllReminderEventLogs(): Flow<List<ReminderEventLogEntity>>
+
+    @Query("SELECT * FROM reminder_event_logs")
+    suspend fun getAllReminderEventLogsSync(): List<ReminderEventLogEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEventLog(log: ReminderEventLogEntity)
 
     @Query("DELETE FROM reminder_event_logs")
     suspend fun clearEventLogs()
+
+    // --- Dose Logs ---
+    @Query("SELECT * FROM dose_logs WHERE profileId = :profileId AND isDeleted = 0 ORDER BY updatedAt DESC")
+    fun getDoseLogsForProfile(profileId: Long): Flow<List<DoseLogEntity>>
+
+    @Query("SELECT * FROM dose_logs WHERE medicineId = :medicineId AND isDeleted = 0")
+    fun getDoseLogsForMedicine(medicineId: Long): Flow<List<DoseLogEntity>>
+
+    @Query("SELECT * FROM dose_logs WHERE doseLogId = :doseLogId LIMIT 1")
+    suspend fun getDoseLogBySyncId(doseLogId: String): DoseLogEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDoseLog(doseLog: DoseLogEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDoseLogs(doseLogs: List<DoseLogEntity>)
+
+    @Query("UPDATE dose_logs SET status = :status, takenAt = :takenAt, recordedBy = :recordedBy, updatedAt = :updatedAt WHERE doseLogId = :doseLogId")
+    suspend fun updateDoseLogStatus(doseLogId: String, status: String, takenAt: Long?, recordedBy: String, updatedAt: Long = System.currentTimeMillis())
 }

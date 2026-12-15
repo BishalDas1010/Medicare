@@ -1,6 +1,5 @@
 package com.example.madicare.UI.Medicines
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -11,8 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -176,11 +173,11 @@ fun MyMedicinesContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
 
-                Text(
-                    "My medicines",
-                    fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
-                    color = HmDeep
-                )
+                    Text(
+                        "My medicines",
+                        fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
+                        color = HmDeep
+                    )
 
 
                     val n = uiState.medicines.size
@@ -224,9 +221,7 @@ fun MyMedicinesContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(uiState.medicines, key = { _, m -> m.id }) { index, medicine ->
-                        Staggered(index) {
-                            MedicineCard(medicine = medicine, index = index, onClick = { onItemClick(medicine.id) })
-                        }
+                        MedicineCard(medicine = medicine, index = index, onClick = { onItemClick(medicine.id) })
                     }
                 }
             }
@@ -249,19 +244,6 @@ fun MyMedicinesContent(
                 .padding(end = 20.dp, bottom = 20.dp)
         )
     }
-}
-
-/** Fades and slides content in, delayed by [index] (capped) so rows arrive one after another. */
-@Composable
-private fun Staggered(index: Int, content: @Composable () -> Unit) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
-    val delay = index.coerceAtMost(6) * 70
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(400, delayMillis = delay)) +
-                slideInVertically(tween(400, delayMillis = delay)) { it / 4 }
-    ) { content() }
 }
 
 // ==========================================

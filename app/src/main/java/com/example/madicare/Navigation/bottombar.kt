@@ -84,6 +84,11 @@ sealed class Screen(
     object Settings : Screen("settings", "Settings", Icons.Outlined.Settings)
     object AppLock : Screen("app_lock", "App Lock", Icons.Default.Lock)
     object Profile : Screen("profile", "Profile", Icons.Default.Person)
+    object InviteFamilyMember : Screen("invite_family_member", "Invite Family Member", Icons.Filled.Home)
+    object AddFamilyMember : Screen("add_family_member", "Add Family Member", Icons.Filled.Home)
+    object CaregiverDetail : Screen("caregiver_detail/{patientUid}", "Caregiver Detail", Icons.Filled.Home) {
+        fun createRoute(patientUid: String) = "caregiver_detail/$patientUid"
+    }
     object Onboarding : Screen("onboarding", "Onboarding", Icons.Filled.Home)
     object ProfileSetup : Screen("profile_setup", "Profile Setup", Icons.Default.Person)
     object Login : Screen("login", "Login", Icons.Filled.Home)

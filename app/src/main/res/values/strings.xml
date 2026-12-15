@@ -2,10 +2,10 @@
     <string name="app_name">Madicare</string>
 
     <!-- Facebook Auth configuration placeholders -->
-    <string name="facebook_app_id">YOUR_FACEBOOK_APP_ID</string>
-    <string name="fb_login_protocol_scheme">fbYOUR_FACEBOOK_APP_ID</string>
-    <string name="facebook_client_token">YOUR_FACEBOOK_CLIENT_TOKEN</string>
+    <string name="facebook_app_id" translatable="false">YOUR_FACEBOOK_APP_ID</string>
+    <string name="fb_login_protocol_scheme" translatable="false">fbYOUR_FACEBOOK_APP_ID</string>
+    <string name="facebook_client_token" translatable="false">YOUR_FACEBOOK_CLIENT_TOKEN</string>
 
     <!-- Google OAuth Client ID placeholder -->
-    <string name="default_web_client_id">749330400998-a2c73k373njaur9ohfeb0n5t3gtrgavu.apps.googleusercontent.com</string>
+    <string name="default_web_client_id" translatable="false">749330400998-a2c73k373njaur9ohfeb0n5t3gtrgavu.apps.googleusercontent.com</string>
 </resources>

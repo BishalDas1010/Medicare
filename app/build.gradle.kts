@@ -102,6 +102,8 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -113,4 +115,8 @@ dependencies {
 
     // Facebook Login
     implementation("com.facebook.android:facebook-login:17.0.0")
+
+    // WorkManager
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.hilt:hilt-work:1.4.0")
 }

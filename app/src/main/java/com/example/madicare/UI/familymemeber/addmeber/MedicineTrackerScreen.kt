@@ -1,4 +1,4 @@
-package com.example.madicare.UI.addmeber
+package com.example.madicare.UI.familymemeber.addmeber
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

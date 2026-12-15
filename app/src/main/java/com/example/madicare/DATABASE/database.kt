@@ -1,9 +1,9 @@
 package com.example.madicare.DATABASE
 
-import android.telephony.emergency.EmergencyNumber
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 @Entity(
     tableName = "Profile_details"
@@ -18,21 +18,28 @@ data class ProfileEntity(
     val phoneNumber: String,
     val emailaddress: String,
     //optional field for
-    val bloodGroup: String? =null,
-    val date_ofbrith : String? =null,
-    val allergies : String? = null,
-    val health_conditon : String? = null,
-    val emergencyNumber: String? = null
+    val bloodGroup: String? = null,
+    val date_ofbrith: String? = null,
+    val allergies: String? = null,
+    val health_conditon: String? = null,
+    val emergencyNumber: String? = null,
+    val profileType: String = "DEPENDENT", // "DEPENDENT" or "INDEPENDENT"
+    val linkedUid: String? = null,
+    val familyId: String = "",
+    val syncId: String = UUID.randomUUID().toString(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
 )
 
 @Entity(
     tableName = "Medicine_details",
-    indices = [Index("userId")]
+    indices = [Index("userId"), Index("profileId"), Index("syncId")]
 )
 data class medicine_details(
     @PrimaryKey(autoGenerate = true)
     val mediId: Long = 0,
     val userId: Long = 1L,
+    val profileId: Long = 1L,
     val medicineName: String? = null,
     val strength: String? = null,
     val dosageForm: String = "Tablet",
@@ -53,7 +60,10 @@ data class medicine_details(
     val endDate: String = "",
     val notes: String = "",
     val isTaken: Boolean = false,
-    val historyLogsJson: String = ""
+    val historyLogsJson: String = "",
+    val syncId: String = UUID.randomUUID().toString(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
 )
 
 @Entity(tableName = "health_info")
@@ -63,7 +73,10 @@ data class HealthInfoEntity(
     val height: String?,
     val weight: String?,
     val knownAllergies: String?,
-    val existingMedicineCondition: String?
+    val existingMedicineCondition: String?,
+    val syncId: String = UUID.randomUUID().toString(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
 )
 
 @Entity(tableName = "doctor_visits")
@@ -78,7 +91,10 @@ data class DoctorVisitEntity(
     val visitDate: Long,
     val nextVisitDate: Long?,
     val prescriptionUri: String?,
-    val drAddress: String?
+    val drAddress: String?,
+    val syncId: String = UUID.randomUUID().toString(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
 )
 
 @Entity(tableName = "test_results")
@@ -87,7 +103,10 @@ data class TestResultEntity(
     val testName: String,
     val status: String, // "NOT_TESTED", "RUNNING", "PASSED", "FAILED"
     val executionTime: Long,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val syncId: String = UUID.randomUUID().toString(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
 )
 
 @Entity(tableName = "reminder_event_logs")
@@ -96,5 +115,8 @@ data class ReminderEventLogEntity(
     val timestamp: Long,
     val eventType: String,
     val details: String,
-    val isSuccess: Boolean
+    val isSuccess: Boolean,
+    val syncId: String = UUID.randomUUID().toString(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
 )
