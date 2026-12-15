@@ -8,6 +8,7 @@ import com.example.madicare.data.model.DoseEvent
 import com.example.madicare.data.model.FamilyInvite
 import com.example.madicare.data.model.FamilyLink
 import com.example.madicare.domain.repository.FamilyLinkRepository
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,7 @@ data class FamilyUiState(
 @HiltViewModel
 class FamilyViewModel @Inject constructor(
     private val repository: FamilyLinkRepository,
+    private val auth: FirebaseAuth,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -101,7 +103,8 @@ class FamilyViewModel @Inject constructor(
 
     fun shareInviteCode() {
         val code = _uiState.value.generatedCode ?: return
-        val text = "Join my health monitoring on Madicare. Use my code: $code (Valid for 15 minutes)."
+        val email = auth.currentUser?.email ?: "my email"
+        val text = "Join my health monitoring on Madicare.\nCaregiver Email: $email\nInvite Code: $code\n(Valid for 15 minutes)."
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
