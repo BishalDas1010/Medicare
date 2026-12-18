@@ -45,8 +45,14 @@ class MedicareRepository @Inject constructor(
     val medicines: Flow<List<medicine_details>> = dao.getMedicines(currentUserId)
         .map { list -> list.map { it.toDecrypted(encryptionManager) } }
 
-    // WHY: We pass the ID to efficiently update just the 'isTaken' column in the database.
+    // WHY: We pass the ID to efficiently update just the 'isTaken' column in the database and decrement remaining tablets.
     suspend fun markMedicineAsTaken(medicineId: Long) {
+        val med = dao.getMedicineSync(medicineId)
+        if (med != null && !med.isTaken) {
+            val amountToSubtract = if (med.takeAmount > 0) med.takeAmount else 1
+            val newRemaining = (med.remainingTablets - amountToSubtract).coerceAtLeast(0)
+            dao.updateRemainingTablets(medicineId, newRemaining)
+        }
         dao.updateMedicineTakenStatus(medicineId = medicineId, isTaken = true)
     }
 
@@ -83,6 +89,7 @@ class MedicareRepository @Inject constructor(
         dao.clearAllDoctorVisits()
         dao.clearTestResults()
         dao.clearEventLogs()
+        dao.clearAllHealthRecords()
 
         context.getSharedPreferences("medicare_secure_prefs", Context.MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences("app_lock_prefs", Context.MODE_PRIVATE).edit().clear().apply()
@@ -131,6 +138,18 @@ class MedicareRepository @Inject constructor(
     }
 
     suspend fun updateMedicineTaken(medicineId: Long, isTaken: Boolean) {
+        val med = dao.getMedicineSync(medicineId)
+        if (med != null) {
+            if (isTaken && !med.isTaken) {
+                val amountToSubtract = if (med.takeAmount > 0) med.takeAmount else 1
+                val newRemaining = (med.remainingTablets - amountToSubtract).coerceAtLeast(0)
+                dao.updateRemainingTablets(medicineId, newRemaining)
+            } else if (!isTaken && med.isTaken) {
+                val amountToAdd = if (med.takeAmount > 0) med.takeAmount else 1
+                val newRemaining = med.remainingTablets + amountToAdd
+                dao.updateRemainingTablets(medicineId, newRemaining)
+            }
+        }
         dao.updateMedicineTakenStatus(medicineId, isTaken)
     }
 
@@ -139,6 +158,8 @@ class MedicareRepository @Inject constructor(
     suspend fun markDoseTaken(medicineId: Long, dateString: String, scheduledTime: String) {
         val existing = dao.getDoseLogSync(medicineId, dateString, scheduledTime)
         val now = System.currentTimeMillis()
+        val wasTaken = existing?.status == "TAKEN"
+
         if (existing != null) {
             dao.updateDoseLogStatus(existing.doseLogId, "TAKEN", now, "User")
         } else {
@@ -152,6 +173,16 @@ class MedicareRepository @Inject constructor(
                 recordedBy = "User"
             )
             dao.insertDoseLog(newLog)
+        }
+
+        if (!wasTaken) {
+            val med = dao.getMedicineSync(medicineId)
+            if (med != null) {
+                val amountToSubtract = if (med.takeAmount > 0) med.takeAmount else 1
+                val newRemaining = (med.remainingTablets - amountToSubtract).coerceAtLeast(0)
+                dao.updateRemainingTablets(medicineId, newRemaining)
+                dao.updateMedicineTakenStatus(medicineId, isTaken = true)
+            }
         }
     }
 }

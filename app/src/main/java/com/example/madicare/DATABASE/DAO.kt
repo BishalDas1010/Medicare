@@ -32,6 +32,9 @@ interface MedicareDao {
     @Query("SELECT * FROM medicine_details WHERE syncId = :syncId LIMIT 1")
     suspend fun getMedicineBySyncId(syncId: String): medicine_details?
 
+    @Query("SELECT * FROM medicine_details WHERE mediId = :medicineId LIMIT 1")
+    suspend fun getMedicineSync(medicineId: Long): medicine_details?
+
     @Query("SELECT * FROM health_info WHERE userId = :userId LIMIT 1")
     fun getHealthInfo(userId: Long): Flow<HealthInfoEntity?>
 
@@ -136,4 +139,17 @@ interface MedicareDao {
 
     @Query("UPDATE dose_logs SET status = :status, takenAt = :takenAt, recordedBy = :recordedBy, updatedAt = :updatedAt WHERE doseLogId = :doseLogId")
     suspend fun updateDoseLogStatus(doseLogId: String, status: String, takenAt: Long?, recordedBy: String, updatedAt: Long = System.currentTimeMillis())
+
+    // --- Health Records ---
+    @Query("SELECT * FROM health_records WHERE memberId = :memberId AND isDeleted = 0 ORDER BY timestamp DESC")
+    fun getHealthRecordsForMember(memberId: String): Flow<List<HealthRecordEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHealthRecord(record: HealthRecordEntity)
+
+    @Query("DELETE FROM health_records WHERE id = :recordId")
+    suspend fun deleteHealthRecord(recordId: String)
+
+    @Query("DELETE FROM health_records")
+    suspend fun clearAllHealthRecords()
 }

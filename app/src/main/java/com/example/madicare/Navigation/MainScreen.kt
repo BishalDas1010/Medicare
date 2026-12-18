@@ -43,6 +43,13 @@ import com.example.madicare.ui.family.FamilyViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.madicare.UI.home.MedicineAppScreen
 import com.example.madicare.UI.permissions.PermissionScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.madicare.ui.health.HealthViewModel
+import com.example.madicare.ui.health.HealthViewModelFactory
+import com.example.madicare.ui.health.RoomHealthRepository
+import com.example.madicare.ui.health.healthNavGraph
+import com.example.madicare.DATABASE.AppDatabase
 import com.example.madicare.UI.report.HealthReportScreen
 import com.example.madicare.auth.presentation.AuthViewModel
 import com.example.madicare.auth.presentation.GuestRestrictionDialog
@@ -119,7 +126,7 @@ fun MainAppScreen() {
         Screen.Home.route,
         Screen.Medicines.route,
         Screen.Reports.route,
-        Screen.Family.route,
+        Screen.Health.route,
         Screen.Settings.route
     )
 
@@ -127,6 +134,13 @@ fun MainAppScreen() {
     val appLockState by appLockViewModel.uiState.collectAsState()
     val familyViewModel: FamilyViewModel = hiltViewModel()
     val familyUiState by familyViewModel.uiState.collectAsState()
+
+    val healthContext = LocalContext.current
+    val healthDb = remember { AppDatabase.getDatabase(healthContext) }
+    val healthRepository = remember { RoomHealthRepository(healthDb.medicareDao()) }
+    val healthViewModel: HealthViewModel = viewModel(
+        factory = HealthViewModelFactory(healthRepository, MutableStateFlow("1"))
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -299,6 +313,14 @@ fun MainAppScreen() {
                         onDismissDialog = { familyViewModel.dismissConfirmDialog() }
                     )
                 }
+
+
+                //composable for health
+                healthNavGraph(
+                    navController = navController,
+                    viewModel = healthViewModel
+                )
+
                 composable(Screen.AddFamilyMember.route) {
                     AddFamilyMemberScreen(
                         uiState = familyUiState,

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -73,6 +74,9 @@ sealed class Screen(
     object Medicines : Screen("medicines", "Medicines", Icons.Outlined.DateRange)
     object Reports : Screen("reports", "Reports", Icons.Outlined.Assignment)
     object Family : Screen("family", "Family", Icons.Outlined.People)
+
+   //this screen for health
+    object Health: Screen(route = com.example.madicare.ui.health.HealthRoutes.DASHBOARD, "Health", Icons.Outlined.Thermostat)
     object More : Screen("more", "More", Icons.Outlined.MoreHoriz) // no longer shown in the bar
     object AddMedicine : Screen("add_medicine?medicineId={medicineId}", "Add Medicine", Icons.Filled.Home) {
         fun createRoute(medicineId: Long = -1L) = "add_medicine?medicineId=$medicineId"
@@ -109,7 +113,7 @@ val bottomNavItems = listOf(
     Screen.Home,
     Screen.Medicines,
     Screen.Reports,
-    Screen.Family,
+    Screen.Health,
     Screen.Settings
 )
 

@@ -121,3 +121,22 @@ data class ReminderEventLogEntity(
     val updatedAt: Long = System.currentTimeMillis(),
     val isDeleted: Boolean = false
 )
+
+@Entity(tableName = "health_records", indices = [Index("memberId"), Index("category")])
+data class HealthRecordEntity(
+    @PrimaryKey val id: String,
+    val memberId: String,
+    val category: String,
+    val timestamp: Long,
+    val value: Double,
+    val value2: Double? = null,
+    val value3: Double? = null,
+    val unit: String,
+    val label: String? = null,
+    val sleepStart: Long? = null,
+    val sleepEnd: Long? = null,
+    val source: String = "manual",
+    val createdAt: Long = 0L,
+    val updatedAt: Long = System.currentTimeMillis(),
+    val isDeleted: Boolean = false
+)

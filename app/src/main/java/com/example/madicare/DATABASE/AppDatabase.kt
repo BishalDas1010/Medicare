@@ -17,9 +17,10 @@ import kotlinx.coroutines.launch
         DoctorVisitEntity::class,
         TestResultEntity::class,
         ReminderEventLogEntity::class,
-        DoseLogEntity::class
+        DoseLogEntity::class,
+        HealthRecordEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
