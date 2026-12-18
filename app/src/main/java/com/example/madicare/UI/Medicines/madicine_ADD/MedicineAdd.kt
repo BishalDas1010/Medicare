@@ -157,8 +157,42 @@ fun AddMedicineContent(
 ) {
     val c = addColors()
 
+    @OptIn(ExperimentalMaterial3Api::class)
     Scaffold(
         containerColor = c.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            "Add medicine",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = c.textPrimary
+                        )
+                        Text(
+                            "Fill in the details below",
+                            fontSize = 12.sp,
+                            color = c.textSecondary
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = c.textPrimary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = c.background,
+                    titleContentColor = c.textPrimary
+                ),
+                windowInsets = WindowInsets(0, 0, 0, 0)
+            )
+        },
         bottomBar = {
             Box(
                 modifier = Modifier
@@ -202,41 +236,8 @@ fun AddMedicineContent(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // --- Top bar: back + title ---
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.surface)
-                        .clickable { onBackClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = c.textPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column {
-                    Text(
-                        "Add medicine",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = c.textPrimary
-                    )
-                    Text("Fill in the details below", fontSize = 13.sp, color = c.textSecondary)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
 
             // --- Error banner ---
             uiState.errorMessage?.let { message ->

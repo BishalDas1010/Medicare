@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsUiState(
+    val userName: String = "Bishal Das",
+    val profilePhotoUrl: String? = null,
+    val profilePhotoRes: Int = com.example.madicare.R.drawable.user,
     val showClearDataConfirmation: Boolean = false,
     val showPinVerificationForClear: Boolean = false,
     val enteredPin: String = "",
@@ -33,6 +36,27 @@ class SettingsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.userProfile.collect { profile ->
+                val user = authRepository.currentUser
+                val googlePhoto = user?.photoUrl
+                val photoUrl = profile?.profilePhotoUrl ?: googlePhoto
+                val firstName = profile?.person_Frist_nameval ?: user?.displayName?.split(" ")?.firstOrNull() ?: "Bishal"
+                val lastName = profile?.person_Last_name ?: user?.displayName?.split(" ")?.getOrNull(1) ?: "Das"
+                val fullName = "$firstName $lastName".trim()
+
+                _uiState.update {
+                    it.copy(
+                        userName = if (fullName.isNotBlank()) fullName else "Bishal Das",
+                        profilePhotoUrl = photoUrl,
+                        profilePhotoRes = profile?.profile_photo ?: com.example.madicare.R.drawable.user
+                    )
+                }
+            }
+        }
+    }
 
     fun onClearDataClicked() {
         if (appLockManager.isAppLockEnabled() && !appLockManager.getPin().isNullOrBlank()) {

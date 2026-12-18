@@ -1,5 +1,5 @@
 package com.example.madicare.Ennum
 
 enum class MedicineStatus {
-    TAKEN, NEXT, UPCOMING
+    TAKEN, NEXT, UPCOMING, MISSED
 }

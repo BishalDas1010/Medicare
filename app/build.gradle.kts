@@ -108,6 +108,9 @@ dependencies {
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
+    // Coil Image Loading
+    implementation("io.coil-kt:coil-compose:2.7.0")
+
     // Google Sign-In with Credential Manager
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")

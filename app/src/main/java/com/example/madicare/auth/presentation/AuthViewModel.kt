@@ -22,6 +22,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.madicare.DATABASE.MedicareRepository
+import com.example.madicare.DATABASE.ProfileEntity
+import com.example.madicare.data.remote.model.toLocalEntity
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 //This annotation tells Hilt (Dependency Injection framework)
@@ -32,9 +37,94 @@ class AuthViewModel
     //to perform authentication operations.
     private val authRepository: AuthRepository,
     // to access saved preferences.
-    private val prefs: StartupPreferencesHelper
+    private val prefs: StartupPreferencesHelper,
+    private val repository: MedicareRepository
 ) : ViewModel() {
 
+    private val _isProfileChecked = MutableStateFlow(prefs.isProfileSetupDone)
+    val isProfileChecked: StateFlow<Boolean> = _isProfileChecked.asStateFlow()
+
+    private val _profileError = MutableStateFlow<String?>(null)
+    val profileError: StateFlow<String?> = _profileError.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val user = authRepository.currentUser
+            if (user != null && !user.isAnonymous) {
+                checkAndSyncUserProfile(user.uid)
+            }
+            _isProfileChecked.value = true
+        }
+    }
+
+    fun retryProfileCheck() {
+        viewModelScope.launch {
+            _profileError.value = null
+            _isProfileChecked.value = false
+            val user = authRepository.currentUser
+            if (user != null && !user.isAnonymous) {
+                checkAndSyncUserProfile(user.uid)
+            }
+            _isProfileChecked.value = true
+        }
+    }
+
+    suspend fun checkAndSyncUserProfile(uid: String): Boolean {
+        try {
+            _profileError.value = null
+            // 1. Check local Room database first
+            val localProfile = repository.userProfile.firstOrNull()
+            if (localProfile != null && localProfile.person_Frist_nameval.isNotBlank() &&
+                localProfile.person_Frist_nameval != "user frist name" &&
+                localProfile.person_Frist_nameval != "User"
+            ) {
+                prefs.isProfileSetupDone = true
+                return true
+            }
+
+            // 2. Check Firestore profile collection
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            val profileSnapshot = firestore.collection("users").document(uid).collection("profile").get().await()
+            if (!profileSnapshot.isEmpty) {
+                val remoteProfile = profileSnapshot.documents.firstOrNull()?.toObject(com.example.madicare.data.remote.model.ProfileFirestoreModel::class.java)
+                if (remoteProfile != null) {
+                    repository.insertProfile(remoteProfile.toLocalEntity())
+                    prefs.isProfileSetupDone = true
+                    return true
+                }
+            }
+
+            // 3. Fallback: Check root user document in Firestore users/{uid}
+            val doc = firestore.collection("users").document(uid).get().await()
+            if (doc.exists()) {
+                val name = doc.getString("name") ?: ""
+                val email = doc.getString("email") ?: ""
+                if (name.isNotBlank() && name != "User") {
+                    val nameParts = name.trim().split(" ", limit = 2)
+                    val firstName = nameParts.firstOrNull() ?: name
+                    val lastName = nameParts.getOrNull(1) ?: ""
+
+                    repository.insertProfile(
+                        ProfileEntity(
+                            id = 1L,
+                            person_Frist_nameval = firstName,
+                            person_Last_name = lastName,
+                            emailaddress = email,
+                            phoneNumber = doc.getString("phone") ?: ""
+                        )
+                    )
+                    prefs.isProfileSetupDone = true
+                    return true
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            // Do NOT treat network/Firestore errors as "no profile". Set error state so Retry UI is presented.
+            _profileError.value = e.localizedMessage ?: "Network error. Please check your internet connection."
+        }
+
+        return false
+    }
 
     /*
     * sateFlow<UserdomainModel?> -> this mean the current user store in this dataformat or nullable
@@ -96,6 +186,7 @@ class AuthViewModel
             when (val result = authRepository.signUpWithEmail(email.trim(), password, displayName.trim())) {
                 is AuthResult.Success -> {
                     authRepository.saveUserProfileToFirestore(displayName, email, "")
+                    checkAndSyncUserProfile(result.user.uid)
                     _uiState.value = AuthUiState.Success(result.user)
                 }
                 is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
@@ -115,7 +206,10 @@ class AuthViewModel
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             when (val result = authRepository.signInWithEmail(email.trim(), password)) {
-                is AuthResult.Success -> _uiState.value = AuthUiState.Success(result.user)
+                is AuthResult.Success -> {
+                    checkAndSyncUserProfile(result.user.uid)
+                    _uiState.value = AuthUiState.Success(result.user)
+                }
                 is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
                 is AuthResult.AccountAlreadyExists -> _uiState.value = AuthUiState.AccountCollision(result.credential, result.email ?: "")
                 else -> {}
@@ -130,6 +224,7 @@ class AuthViewModel
                 is AuthResult.Success -> {
                     val user = result.user
                     authRepository.saveUserProfileToFirestore(user.displayName ?: "", user.email ?: "", "")
+                    checkAndSyncUserProfile(user.uid)
                     _uiState.value = AuthUiState.Success(user)
                 }
                 is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
@@ -143,7 +238,10 @@ class AuthViewModel
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             when (val result = authRepository.signInWithFacebook(accessToken)) {
-                is AuthResult.Success -> _uiState.value = AuthUiState.Success(result.user)
+                is AuthResult.Success -> {
+                    checkAndSyncUserProfile(result.user.uid)
+                    _uiState.value = AuthUiState.Success(result.user)
+                }
                 is AuthResult.Error -> _uiState.value = AuthUiState.Error(result.message)
                 is AuthResult.AccountAlreadyExists -> _uiState.value = AuthUiState.AccountCollision(result.credential, result.email ?: "")
                 else -> {}
@@ -277,6 +375,10 @@ class AuthViewModel
     fun signOut(context: Context) {
         viewModelScope.launch {
             authRepository.signOut(context)
+            repository.clearAllAppData(context)
+            prefs.resetAll()
+            _isProfileChecked.value = true
+            _profileError.value = null
             _uiState.value = AuthUiState.Idle
         }
     }

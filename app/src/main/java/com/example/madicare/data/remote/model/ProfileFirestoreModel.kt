@@ -12,6 +12,7 @@ data class ProfileFirestoreModel(
     val allergies: String? = null,
     val healthCondition: String? = null,
     val emergencyNumber: String? = null,
+    val profilePhotoUrl: String? = null,
     val updatedAt: Long = System.currentTimeMillis(),
     val isDeleted: Boolean = false
 )

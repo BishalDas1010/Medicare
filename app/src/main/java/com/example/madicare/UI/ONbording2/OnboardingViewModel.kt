@@ -2,6 +2,7 @@ package com.example.madicare.UI.ONbording2
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.madicare.Data.StartupPreferencesHelper
 import com.example.madicare.DATABASE.MedicareRepository
 import com.example.madicare.DATABASE.ProfileEntity
 import com.example.madicare.DATABASE.HealthInfoEntity
@@ -48,11 +49,25 @@ data class OnboardingUiState(
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     private val repository: MedicareRepository,
-    private val encryptionManager: EncryptionManager
+    private val encryptionManager: EncryptionManager,
+    private val prefs: StartupPreferencesHelper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val profile = repository.userProfile.firstOrNull()
+            if (profile != null && profile.person_Frist_nameval.isNotBlank() &&
+                profile.person_Frist_nameval != "user frist name" &&
+                profile.person_Frist_nameval != "User"
+            ) {
+                prefs.isProfileSetupDone = true
+                _uiState.update { it.copy(isSetupComplete = true) }
+            }
+        }
+    }
 
     // Profile Updates
     fun onFullNameChange(name: String) {
@@ -137,6 +152,7 @@ class OnboardingViewModel @Inject constructor(
             )
             repository.insertHealthInfo(healthInfoEntity)
 
+            prefs.isProfileSetupDone = true
             _uiState.update { it.copy(isSetupComplete = true) }
         }
     }

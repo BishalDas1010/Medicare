@@ -19,6 +19,7 @@ fun ProfileEntity.toFirestoreModel(): ProfileFirestoreModel {
         allergies = allergies,
         healthCondition = health_conditon,
         emergencyNumber = emergencyNumber,
+        profilePhotoUrl = profilePhotoUrl,
         updatedAt = updatedAt,
         isDeleted = isDeleted
     )
@@ -37,6 +38,7 @@ fun ProfileFirestoreModel.toLocalEntity(userId: Long = 1L): ProfileEntity {
         allergies = allergies,
         health_conditon = healthCondition,
         emergencyNumber = emergencyNumber,
+        profilePhotoUrl = profilePhotoUrl,
         syncId = syncId.ifBlank { UUID.randomUUID().toString() },
         updatedAt = updatedAt,
         isDeleted = isDeleted

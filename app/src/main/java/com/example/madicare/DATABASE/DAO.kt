@@ -125,6 +125,9 @@ interface MedicareDao {
     @Query("SELECT * FROM dose_logs WHERE doseLogId = :doseLogId LIMIT 1")
     suspend fun getDoseLogBySyncId(doseLogId: String): DoseLogEntity?
 
+    @Query("SELECT * FROM dose_logs WHERE medicineId = :medicineId AND dateString = :dateString AND scheduledTime = :scheduledTime AND isDeleted = 0 LIMIT 1")
+    suspend fun getDoseLogSync(medicineId: Long, dateString: String, scheduledTime: String): DoseLogEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDoseLog(doseLog: DoseLogEntity): Long
 

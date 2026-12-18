@@ -133,4 +133,25 @@ class MedicareRepository @Inject constructor(
     suspend fun updateMedicineTaken(medicineId: Long, isTaken: Boolean) {
         dao.updateMedicineTakenStatus(medicineId, isTaken)
     }
+
+    fun getDoseLogsForProfile(): Flow<List<DoseLogEntity>> = dao.getDoseLogsForProfile(currentUserId)
+
+    suspend fun markDoseTaken(medicineId: Long, dateString: String, scheduledTime: String) {
+        val existing = dao.getDoseLogSync(medicineId, dateString, scheduledTime)
+        val now = System.currentTimeMillis()
+        if (existing != null) {
+            dao.updateDoseLogStatus(existing.doseLogId, "TAKEN", now, "User")
+        } else {
+            val newLog = DoseLogEntity(
+                medicineId = medicineId,
+                profileId = currentUserId,
+                dateString = dateString,
+                scheduledTime = scheduledTime,
+                status = "TAKEN",
+                takenAt = now,
+                recordedBy = "User"
+            )
+            dao.insertDoseLog(newLog)
+        }
+    }
 }

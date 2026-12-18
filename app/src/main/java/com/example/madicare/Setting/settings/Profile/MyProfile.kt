@@ -40,6 +40,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +56,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.madicare.util.safePainterResource
+import com.example.madicare.util.ProfileImage
+import com.example.madicare.util.saveUriToInternalStorage
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -71,10 +84,24 @@ import com.example.madicare.R
 fun MyProfile(
     viewModel: ProfileViewModel = hiltViewModel(),
     onBackClick: () -> Unit = {},
-    onUpgradeAccountClick: () -> Unit = {}
+    onUpgradeAccountClick: () -> Unit = {},
+    onLogout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showPhotoPicker by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        uri?.let { selectedUri ->
+            val localPath = saveUriToInternalStorage(context, selectedUri)
+            if (localPath != null) {
+                viewModel.updateProfilePhotoUrl(localPath)
+            }
+        }
+    }
 
     // Colors matching the design
     val primaryGreen = Color(0xFF267A5B)
@@ -88,11 +115,75 @@ fun MyProfile(
     if (showPhotoPicker) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showPhotoPicker = false },
-            title = { Text("Choose Profile Photo") },
+            title = { Text("Choose Profile Photo", fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    // 1. Choose from Gallery option
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFF0F4F8))
+                            .clickable {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                                showPhotoPicker = false
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PhotoLibrary,
+                            contentDescription = "Gallery",
+                            tint = primaryGreen,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column {
+                            Text("Choose from Gallery", fontWeight = FontWeight.Bold, color = textColor)
+                            Text("Select a photo from your device", fontSize = 12.sp, color = subTextColor)
+                        }
+                    }
+
+                    // 2. Use Gmail / Google Photo option if available
+                    if (!uiState.googlePhotoUrl.isNullOrBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFE8F5E9))
+                                .clickable {
+                                    viewModel.updateProfilePhotoUrl(uiState.googlePhotoUrl)
+                                    showPhotoPicker = false
+                                }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ProfileImage(
+                                photoUrl = uiState.googlePhotoUrl,
+                                photoRes = R.drawable.user,
+                                contentDescription = "Gmail Photo",
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            Column {
+                                Text("Use Gmail Profile Photo", fontWeight = FontWeight.Bold, color = textColor)
+                                Text("Use your signed-in Google picture", fontSize = 12.sp, color = subTextColor)
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    Text("Or choose an avatar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = subTextColor)
+
                     val avatars = listOf(
-                        R.drawable.user to "user",
+                        R.drawable.user to "Default User",
                         R.drawable.applogo to "App Logo",
                         R.drawable.bluebotttle to "Blue Bottle",
                         R.drawable.orangebottole to "Orange Bottle",
@@ -114,7 +205,7 @@ fun MyProfile(
                                 painter = safePainterResource(resId, R.drawable.user),
                                 contentDescription = label,
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(44.dp)
                                     .clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
@@ -132,10 +223,40 @@ fun MyProfile(
         )
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     MaterialTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = bgColor
+            containerColor = bgColor,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = "My Profile",
+                            style = TextStyle(
+                                color = textColor,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.SansSerif
+                            )
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = textColor
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = bgColor,
+                        titleContentColor = textColor
+                    ),
+                    windowInsets = WindowInsets(0, 0, 0, 0)
+                )
+            }
         ) { innerPadding ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -143,35 +264,8 @@ fun MyProfile(
                     .padding(innerPadding)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    .padding(top = 8.dp)
             ) {
-                // Top App Bar
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = textColor,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clickable(onClick = onBackClick)
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = "My Profile",
-                        style = TextStyle(
-                            color = textColor,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.SansSerif
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
 
                 // Profile Image Section
                 Box(
@@ -188,12 +282,13 @@ fun MyProfile(
                             .background(Color(0xFFE8F5E9)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = safePainterResource(uiState.profilePhotoRes, R.drawable.user),
+                        ProfileImage(
+                            photoUrl = uiState.profilePhotoUrl,
+                            photoRes = uiState.profilePhotoRes,
                             contentDescription = "Profile Picture",
                             modifier = Modifier
                                 .padding(2.dp)
-                                .fillMaxWidth()
+                                .fillMaxSize()
                                 .clip(CircleShape),
                             contentScale = ContentScale.Crop
                         )
@@ -309,7 +404,7 @@ fun MyProfile(
 
                 // Log Out Button
                 Button(
-                    onClick = { /* Handle logout */ },
+                    onClick = { showLogoutDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
@@ -331,6 +426,32 @@ fun MyProfile(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+
+    if (showLogoutDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Log Out", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to log out of your account?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        viewModel.signOut {
+                            onLogout()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = logoutTextColor)
+                ) {
+                    Text("Log Out", color = Color.White)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancel", color = subTextColor)
+                }
+            }
+        )
     }
 }
 

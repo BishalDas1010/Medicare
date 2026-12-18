@@ -35,16 +35,18 @@ class FamilySyncWorker @AssistedInject constructor(
             val uid = user.uid
 
             // 1. Check if user has at least one ACCEPTED link
-            val linksSnapshot = firestore.collection("links")
+            val caregiverSnap = firestore.collection("links")
+                .whereEqualTo("caregiverUid", uid)
+                .whereEqualTo("status", "ACCEPTED")
+                .get()
+                .await()
+            val patientSnap = firestore.collection("links")
+                .whereEqualTo("patientUid", uid)
                 .whereEqualTo("status", "ACCEPTED")
                 .get()
                 .await()
 
-            val hasAcceptedLink = linksSnapshot.documents.any { doc ->
-                val caregiverUid = doc.getString("caregiverUid")
-                val patientUid = doc.getString("patientUid")
-                caregiverUid == uid || patientUid == uid
-            }
+            val hasAcceptedLink = !caregiverSnap.isEmpty || !patientSnap.isEmpty
 
             if (!hasAcceptedLink) {
                 // Stop syncing when all links are revoked

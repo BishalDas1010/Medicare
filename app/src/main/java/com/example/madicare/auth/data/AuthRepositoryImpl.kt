@@ -229,6 +229,7 @@ class AuthRepositoryImpl @Inject constructor(
                 name = name,
                 email = email,
                 phone = phone,
+                photoUrl = user.photoUrl?.toString(),
                 isAnonymous = user.isAnonymous,
                 providers = user.providerData.mapNotNull { it.providerId },
                 createdAt = System.currentTimeMillis()

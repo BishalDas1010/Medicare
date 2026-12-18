@@ -1,11 +1,14 @@
 package com.example.madicare.util
 
 import android.content.Context
+import android.net.Uri
 import android.util.TypedValue
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.example.madicare.R
@@ -68,4 +71,59 @@ fun safePainterResource(
         resolveDrawableResId(context, id, fallbackId)
     }
     return painterResource(id = validId)
+}
+
+/**
+ * Composable that displays a user's profile image from either a URL/URI string
+ * (e.g. Gmail/Google profile photo URL or gallery image URI) or a fallback drawable resource.
+ */
+@Composable
+fun ProfileImage(
+    photoUrl: String?,
+    @DrawableRes photoRes: Int = R.drawable.user,
+    contentDescription: String? = "Profile Picture",
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    if (!photoUrl.isNullOrBlank()) {
+        val context = LocalContext.current
+        val fallbackPainter = safePainterResource(photoRes, R.drawable.user)
+        coil.compose.AsyncImage(
+            model = coil.request.ImageRequest.Builder(context)
+                .data(photoUrl)
+                .crossfade(true)
+                .build(),
+            contentDescription = contentDescription,
+            placeholder = fallbackPainter,
+            error = fallbackPainter,
+            modifier = modifier,
+            contentScale = contentScale
+        )
+    } else {
+        androidx.compose.foundation.Image(
+            painter = safePainterResource(photoRes, R.drawable.user),
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = contentScale
+        )
+    }
+}
+
+/**
+ * Copies an image from a content Uri into the app's internal files directory and returns
+ * the local file Uri string.
+ */
+fun saveUriToInternalStorage(context: Context, uri: Uri): String? {
+    return try {
+        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+        val fileName = "profile_photo_${System.currentTimeMillis()}.jpg"
+        val file = java.io.File(context.filesDir, fileName)
+        file.outputStream().use { outputStream ->
+            inputStream.copyTo(outputStream)
+        }
+        Uri.fromFile(file).toString()
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
+    }
 }

@@ -14,6 +14,7 @@ data class ProfileEntity(
     val person_Frist_nameval: String,
     val person_Last_name: String,
     val profile_photo: Int? = null,
+    val profilePhotoUrl: String? = null,
     val gender: String? = null,
     val phoneNumber: String,
     val emailaddress: String,

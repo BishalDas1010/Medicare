@@ -7,7 +7,7 @@ import java.util.UUID
 
 @Entity(
     tableName = "dose_logs",
-    indices = [Index("medicineId"), Index("profileId"), Index("syncId")]
+    indices = [Index("medicineId"), Index("profileId"), Index("syncId"), Index("dateString")]
 )
 data class DoseLogEntity(
     @PrimaryKey(autoGenerate = true)
@@ -16,6 +16,7 @@ data class DoseLogEntity(
     val medicineId: Long,
     val profileId: Long,
     val scheduledTime: String,
+    val dateString: String = "",
     val status: String = "PENDING", // TAKEN, PENDING, MISSED, SKIPPED
     val takenAt: Long? = null,
     val recordedBy: String = "",

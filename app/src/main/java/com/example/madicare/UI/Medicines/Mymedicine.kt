@@ -1,138 +1,38 @@
 package com.example.madicare.UI.Medicines
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
-import com.example.madicare.R
-import com.example.madicare.ui.theme.*
-import com.example.madicare.util.safePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.madicare.R
+import com.example.madicare.ui.theme.*
+import com.example.madicare.util.safePainterResource
 
-// ==========================================
-// LOOK (same soft mist / deep teal / amber as the home screen)
-// ==========================================
-private val HmMist = HomeMist
-private val HmTint = HomeTint
-private val HmTintDeep = HomeTintDeep
-private val HmDeep = HomeDeep
-private val HmTeal = HomeTeal
-private val HmAmber = HomeAmber
-private val HmAmberText = HomeAmberText
-private val HmSoft = HomeDeep.copy(alpha = 0.58f)
+private val Bg = Color(0xFFF5F8F5)
+private val Green = Color(0xFF1F6B53)
+private val Mint = Color(0xFFE6F0EA)
+private val Ink = Color(0xFF1B332B)
+private val Soft = Color(0xFF5F746B)
+private val Amber = Color(0xFFE8933A)
+private val AmberText = Color(0xFF8A4B0B)
 
-/** Springy press feedback: shrinks slightly while held, then pops back. */
-private fun Modifier.bounceClick(onClick: () -> Unit): Modifier = composed {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-        label = "press"
-    )
-    this
-        .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, onClick = onClick)
-}
-
-/** Two capsules that bob and tilt gently, drawn with Canvas. */
-@Composable
-private fun FloatingPills(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "float")
-    val bob by transition.animateFloat(
-        initialValue = -7f, targetValue = 7f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "bob"
-    )
-    val tilt by transition.animateFloat(
-        initialValue = -8f, targetValue = 8f,
-        animationSpec = infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "tilt"
-    )
-    Canvas(modifier) {
-        fun capsule(center: Offset, w: Float, h: Float, deg: Float, left: Color, right: Color) {
-            rotate(deg, pivot = center) {
-                val topLeft = Offset(center.x - w / 2f, center.y - h / 2f)
-                val radius = CornerRadius(h / 2f)
-                drawRoundRect(left, topLeft, Size(w, h), radius)
-                clipRect(left = center.x) { drawRoundRect(right, topLeft, Size(w, h), radius) }
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.4f),
-                    topLeft = Offset(topLeft.x + h * 0.25f, topLeft.y + h * 0.16f),
-                    size = Size(w * 0.46f, h * 0.13f),
-                    cornerRadius = CornerRadius(h * 0.065f)
-                )
-            }
-        }
-        capsule(
-            Offset(size.width * 0.58f, size.height * 0.32f + bob),
-            size.width * 0.62f, size.width * 0.27f, -28f + tilt,
-            Color(0xFFF6F2EA), HmAmber
-        )
-        capsule(
-            Offset(size.width * 0.42f, size.height * 0.74f - bob),
-            size.width * 0.5f, size.width * 0.22f, 24f - tilt,
-            Color.White, Color(0xFF6FB3B8)
-        )
-    }
-}
-
-// ==========================================
-// STATEFUL SCREEN (unchanged)
-// ==========================================
 @Composable
 fun MyMedicinesScreen(
     viewModel: MedicinesViewModel = hiltViewModel(),
@@ -141,19 +41,9 @@ fun MyMedicinesScreen(
     onItemClick: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    MyMedicinesContent(
-        uiState = uiState,
-        onFilterSelected = viewModel::onFilterSelected,
-        onBackClick = onBackClick,
-        onAddClick = onAddClick,
-        onItemClick = onItemClick
-    )
+    MyMedicinesContent(uiState, viewModel::onFilterSelected, onBackClick, onAddClick, onItemClick)
 }
 
-// ==========================================
-// STATELESS CONTENT
-// ==========================================
 @Composable
 fun MyMedicinesContent(
     uiState: MedicinesUiState,
@@ -162,295 +52,183 @@ fun MyMedicinesContent(
     onAddClick: () -> Unit,
     onItemClick: (String) -> Unit = {}
 ) {
-    Box(Modifier.fillMaxSize().background(HmMist)) {
+    Box(Modifier.fillMaxSize().background(Bg)) {
         Column(Modifier.fillMaxSize()) {
-
-
-            // Title
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-
-                    Text(
-                        "My medicines",
-                        fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
-                        color = HmDeep
-                    )
-
-
-                    val n = uiState.medicines.size
-                    Text(
-                        text = if (n == 1) "1 medicine" else "$n medicines",
-                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = HmDeep,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(HmTint)
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                Text("Everything in your cabinet, and how much is left.", fontSize = 14.sp, color = HmSoft)
+            val count = uiState.medicines.size
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) {
+                Text("My medicines", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(
+                    "$count ${if (count == 1) "medicine" else "medicines"} shown",
+                    fontSize = 14.sp, color = Soft
+                )
             }
 
-            // Filter pills
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterType.entries.forEach { filter ->
-                    FilterChip(
-                        text = filter.label,
-                        isSelected = uiState.selectedFilter == filter,
-                        onClick = { onFilterSelected(filter) }
-                    )
+                    FilterChip(filter.label, uiState.selectedFilter == filter) { onFilterSelected(filter) }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
             if (uiState.medicines.isEmpty()) {
-                EmptyMedicinesState(Modifier.fillMaxSize())
+                // Assumes the first filter is "All"
+                EmptyMedicinesState(filtered = uiState.selectedFilter != FilterType.entries.first())
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 130.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    itemsIndexed(uiState.medicines, key = { _, m -> m.id }) { index, medicine ->
-                        MedicineCard(medicine = medicine, index = index, onClick = { onItemClick(medicine.id) })
+                    item { SummaryCard(uiState.medicines) }
+                    items(uiState.medicines, key = { it.id }) { medicine ->
+                        MedicineCard(medicine) { onItemClick(medicine.id) }
                     }
                 }
             }
         }
 
-        // Soft fade so rows don't collide with the button
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(120.dp)
-                .background(Brush.verticalGradient(listOf(HmMist.copy(alpha = 0f), HmMist)))
-        )
-
-        AddBar(
+        ExtendedFloatingActionButton(
             onClick = onAddClick,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = 20.dp)
+            icon = { Icon(Icons.Filled.Add, null) },
+            text = { Text("Add medicine") },
+            containerColor = Green,
+            contentColor = Color.White,
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp)
         )
     }
 }
 
-// ==========================================
-// FILTER PILL
-// ==========================================
 @Composable
 fun FilterChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (isSelected) HmDeep else Color.White, tween(250), label = "chipBg")
-    val fg by animateColorAsState(if (isSelected) Color.White else HmDeep, tween(250), label = "chipFg")
-    val shape = RoundedCornerShape(50)
-
-    Text(
-        text = text,
-        color = fg,
-        fontSize = 13.sp,
-        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-        modifier = Modifier
-            .bounceClick(onClick)
-            .clip(shape)
-            .background(bg)
-            .then(if (isSelected) Modifier else Modifier.border(1.dp, HmTintDeep, shape))
-            .padding(horizontal = 18.dp, vertical = 10.dp)
-    )
+    Box(
+        Modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (isSelected) Green else Color.White)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        Alignment.Center
+    ) {
+        Text(
+            text, fontSize = 14.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = if (isSelected) Color.White else Soft
+        )
+    }
 }
 
-// ==========================================
-// MEDICINE CARD: soft white card, stock bar that fills in
-// ==========================================
 @Composable
 fun MedicineCard(medicine: MedicineItem, index: Int = 0, onClick: () -> Unit = {}) {
     val low = medicine.progress <= 0.2f
-    val mid = medicine.progress <= 0.5f
-    val stockColor = if (mid) HmAmber else HmTeal
-    val shape = RoundedCornerShape(28.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Mint), Alignment.Center) {
+                Image(
+                    safePainterResource(id = medicine.bottleDrawable, fallbackId = R.drawable.bluebotttle),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(
+                    medicine.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(medicine.description, fontSize = 14.sp, color = Soft)
+            }
+        }
+        LinearProgressIndicator(
+            progress = { medicine.progress.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = if (low) Amber else Green,
+            trackColor = Mint
+        )
+        Row {
+            Text("${medicine.remaining} of ${medicine.total} left", Modifier.weight(1f), fontSize = 14.sp, color = Ink)
+            if (low) Text("Refill soon", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AmberText)
+        }
+    }
+}
 
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    val fill by animateFloatAsState(
-        targetValue = if (shown) medicine.progress.coerceIn(0f, 1f) else 0f,
-        animationSpec = tween(800, delayMillis = 200 + index.coerceAtMost(6) * 70, easing = FastOutSlowInEasing),
-        label = "stock"
-    )
+@Composable
+fun EmptyMedicinesState(modifier: Modifier = Modifier, filtered: Boolean = false) {
+    Column(
+        modifier.fillMaxWidth().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Image(painterResource(R.drawable.bluebotttle), null, Modifier.size(96.dp))
+        Text(
+            if (filtered) "Nothing in this filter" else "No medicines yet",
+            fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink
+        )
+        Text(
+            if (filtered) "Choose another filter to see your medicines."
+            else "Tap Add medicine to add your first one.",
+            fontSize = 14.sp, color = Soft, textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun SummaryCard(medicines: List<MedicineItem>) {
+    val low = medicines.filter { it.progress <= 0.2f }
 
     Column(
         Modifier
             .fillMaxWidth()
-            .bounceClick(onClick)
-            .shadow(
-                10.dp, shape,
-                ambientColor = HmDeep.copy(alpha = 0.08f), spotColor = HmDeep.copy(alpha = 0.16f)
-            )
-            .clip(shape)
-            .background(Color.White)
-            .then(if (low) Modifier.border(2.dp, HmAmber, shape) else Modifier)
-            .padding(16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Green)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(Color(medicine.pillColorHex).copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = safePainterResource(id = medicine.bottleDrawable, fallbackId = R.drawable.bluebotttle),
-                    contentDescription = "Bottle icon",
-                    modifier = Modifier.size(40.dp)
-                )
-            }
+        Text("Your cabinet", fontSize = 18.sp, color = Color.White)
 
-            Spacer(Modifier.width(14.dp))
-
-            Column(Modifier.weight(1f)) {
-                Text(medicine.name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = HmDeep)
-                Text(medicine.description, fontSize = 13.sp, color = HmSoft)
-            }
-
-            Spacer(Modifier.width(8.dp))
-
-            Text(
-                medicine.percentage,
-                fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
-                color = if (mid) HmAmberText else HmTeal,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (mid) HmAmber.copy(alpha = 0.22f) else HmTeal.copy(alpha = 0.14f))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${medicine.remaining}",
-                fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = HmDeep
-            )
-            Text(" of ${medicine.total} left", fontSize = 13.sp, color = HmSoft)
-            Spacer(Modifier.weight(1f))
-            if (low) {
-                Text(
-                    "Running low", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HmAmberText,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(HmAmber.copy(alpha = 0.25f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+        Row {
+            listOf(
+                "${medicines.size}" to "Medicines",
+                "${medicines.sumOf { it.remaining }}" to "Doses left",
+                "${low.size}" to "To refill"
+            ).forEach { (value, label) ->
+                Column(Modifier.weight(1f)) {
+                    Text(value, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(label, fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f))
+                }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-
-        Box(
+        Text(
+            if (low.isEmpty()) "You're well stocked."
+            else "Refill soon: ${low.joinToString { it.name }}",
             Modifier
                 .fillMaxWidth()
-                .height(12.dp)
-                .clip(RoundedCornerShape(50))
-                .background(HmTint)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(fill)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
-                    .background(stockColor)
-            )
-        }
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.15f))
+                .padding(14.dp),
+            fontSize = 14.sp,
+            color = Color.White
+        )
     }
 }
 
-// ==========================================
-// EMPTY STATE
-// ==========================================
-@Composable
-fun EmptyMedicinesState(modifier: Modifier = Modifier) {
-    Box(modifier.padding(horizontal = 20.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomEnd = 36.dp, bottomStart = 12.dp))
-                .background(HmTint)
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            FloatingPills(Modifier.size(width = 150.dp, height = 130.dp))
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "No medicines yet", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
-                color = HmDeep, textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Tap Add below to put your first one in the cabinet.",
-                fontSize = 14.sp, color = HmSoft, textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-// ==========================================
-// ADD BUTTON (bottom-right, same as home)
-// ==========================================
-@Composable
-private fun AddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .bounceClick(onClick)
-            .shadow(
-                18.dp, RoundedCornerShape(50),
-                ambientColor = HmDeep.copy(alpha = 0.2f), spotColor = HmDeep.copy(alpha = 0.35f)
-            )
-            .clip(RoundedCornerShape(50))
-            .background(HmDeep)
-            .padding(start = 6.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(HmAmber),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.Add, "Add medicine", tint = HmDeep, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Text("Add", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
-    }
-}
-
-// ==========================================
-// PREVIEW
-// ==========================================
 @Preview(showBackground = true, device = "id:pixel_5")
 @Composable
 fun PreviewMyMedicinesScreen() {
-    val dummyState = MedicinesUiState(
+    val state = MedicinesUiState(
         medicines = listOf(
-            MedicineItem("1", "Paracetamol", "500 mg - 1 tablet daily", 20, 30, com.example.madicare.R.drawable.bluebotttle),
-            MedicineItem("2", "Vitamin D3", "1000 IU - 1 tablet daily", 15, 30, com.example.madicare.R.drawable.bottle_orange),
-            MedicineItem("3", "BP Medicine", "Amlodipine 5 mg - 1 tablet", 4, 30, com.example.madicare.R.drawable.buttlered)
+            MedicineItem("1", "Paracetamol", "500 mg - 1 tablet daily", 20, 30, R.drawable.bluebotttle),
+            MedicineItem("2", "BP Medicine", "Amlodipine 5 mg - 1 tablet", 4, 30, R.drawable.buttlered)
         )
     )
-    MaterialTheme {
-        MyMedicinesContent(
-            uiState = dummyState,
-            onFilterSelected = {},
-            onBackClick = {},
-            onAddClick = {}
-        )
-    }
+    MaterialTheme { MyMedicinesContent(state, {}, {}, {}) }
 }

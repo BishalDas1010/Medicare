@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.example.madicare.util.ProfileImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,7 +79,6 @@ import com.example.madicare.ui.theme.*
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    userName: String = "Bishal Das",
     reminderSound: String = "Nature",
     theme: String = "System",
     backupSync: String = "On",
@@ -101,7 +101,7 @@ fun SettingsScreen(
     val settingsState by viewModel.uiState.collectAsState()
     SettingsScreenContent(
         settingsState = settingsState,
-        userName = userName,
+        userName = settingsState.userName,
         reminderSound = reminderSound,
         theme = theme,
         backupSync = backupSync,
@@ -132,7 +132,7 @@ fun SettingsScreen(
 @Composable
 fun SettingsScreenContent(
     settingsState: SettingsUiState = SettingsUiState(),
-    userName: String = "Bishal Das",
+    userName: String = settingsState.userName,
     reminderSound: String = "Nature",
     theme: String = "System",
     backupSync: String = "On",
@@ -219,6 +219,8 @@ fun SettingsScreenContent(
                 // Account card
                 AccountCard(
                     name = userName,
+                    photoUrl = settingsState.profilePhotoUrl,
+                    photoRes = settingsState.profilePhotoRes,
                     onClick = onAccountClick
                 )
 
@@ -451,7 +453,12 @@ private fun PlaceholderDetailScreen(
 }
 
 @Composable
-private fun AccountCard(name: String, onClick: () -> Unit) {
+private fun AccountCard(
+    name: String,
+    photoUrl: String? = null,
+    photoRes: Int = com.example.madicare.R.drawable.user,
+    onClick: () -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = CardBg),
         shape = RoundedCornerShape(16.dp),
@@ -469,16 +476,18 @@ private fun AccountCard(name: String, onClick: () -> Unit) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(LightGreenBg),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(22.dp)
+                ProfileImage(
+                    photoUrl = photoUrl,
+                    photoRes = photoRes,
+                    contentDescription = "Profile Picture",
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))

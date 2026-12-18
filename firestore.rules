@@ -2,41 +2,56 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isPatient(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
+    function signedIn() { return request.auth != null; }
+    function isPatient(userId) { return signedIn() && request.auth.uid == userId; }
 
     function hasActiveLink(caregiverUid, patientUid) {
       return exists(/databases/$(database)/documents/links/$(caregiverUid + "_" + patientUid)) &&
              get(/databases/$(database)/documents/links/$(caregiverUid + "_" + patientUid)).data.status == 'ACCEPTED';
     }
 
-    // Users and subcollections (medicines, doseEvents, etc.)
     match /users/{userId} {
-      allow read: if isPatient(userId) || (isAuthenticated() && hasActiveLink(request.auth.uid, userId));
+      allow read: if isPatient(userId) || (signedIn() && hasActiveLink(request.auth.uid, userId));
       allow write: if isPatient(userId);
 
-      match /{allSubcollections=**} {
-        allow read: if isPatient(userId) || (isAuthenticated() && hasActiveLink(request.auth.uid, userId));
+      match /{all=**} {
+        allow read: if isPatient(userId) || (signedIn() && hasActiveLink(request.auth.uid, userId));
         allow write: if isPatient(userId);
       }
     }
 
-    // Invites collection
     match /invites/{inviteId} {
-      allow get: if isAuthenticated() && resource != null && resource.data.status == 'PENDING' && request.time < resource.data.expiresAt;
+      allow get: if signedIn() && (
+        resource == null ||
+        resource.data.caregiverUid == request.auth.uid ||
+        (resource.data.status == 'PENDING' &&
+         request.time.seconds * 1000 < resource.data.expiresAt));
       allow list: if false;
-      allow create: if isAuthenticated() && request.resource.data.caregiverUid == request.auth.uid;
-      allow update: if isAuthenticated() && resource != null && (resource.data.caregiverUid == request.auth.uid || resource.data.patientUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.caregiverUid == request.auth.uid
+        && request.resource.data.status == 'PENDING';
+      allow update: if signedIn()
+        && resource != null
+        && resource.data.status == 'PENDING'
+        && request.resource.data.patientUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.caregiverUid == request.auth.uid;
     }
 
-    // Links collection
     match /links/{linkId} {
-      allow read, write: if isAuthenticated() && (resource == null || resource.data.caregiverUid == request.auth.uid || resource.data.patientUid == request.auth.uid || request.resource.data.caregiverUid == request.auth.uid || request.resource.data.patientUid == request.auth.uid);
+      allow read: if signedIn() &&
+        (resource.data.caregiverUid == request.auth.uid ||
+         resource.data.patientUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.patientUid == request.auth.uid
+        && linkId == request.resource.data.caregiverUid + "_" + request.auth.uid;
+      allow update: if signedIn()
+        && (resource.data.caregiverUid == request.auth.uid ||
+            resource.data.patientUid == request.auth.uid)
+        && request.resource.data.patientUid == resource.data.patientUid
+        && request.resource.data.caregiverUid == resource.data.caregiverUid;
+      allow delete: if signedIn() &&
+        (resource.data.patientUid == request.auth.uid ||
+         resource.data.caregiverUid == request.auth.uid);
     }
   }
 }

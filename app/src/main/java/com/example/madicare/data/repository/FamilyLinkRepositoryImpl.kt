@@ -126,7 +126,7 @@ class FamilyLinkRepositoryImpl @Inject constructor(
             val user = auth.currentUser ?: throw IllegalStateException("User not signed in")
             val caregiverUid = user.uid
             val linkId = "${caregiverUid}_${patientUid}"
-            firestore.collection("links").document(linkId).update("status", "REVOKED").await()
+            firestore.collection("links").document(linkId).delete().await()
             FamilySyncWorker.triggerImmediateSync(context)
         }
     }
@@ -140,20 +140,40 @@ class FamilyLinkRepositoryImpl @Inject constructor(
         }
 
         val uid = user.uid
-        val listener = firestore.collection("links")
-            .whereEqualTo("status", "ACCEPTED")
+        var caregiverLinks = emptyList<FamilyLink>()
+        var patientLinks = emptyList<FamilyLink>()
+
+        fun updateAndEmit() {
+            val combined = (caregiverLinks + patientLinks)
+                .distinctBy { "${it.caregiverUid}_${it.patientUid}" }
+                .filter { it.status == "ACCEPTED" }
+            trySend(combined)
+        }
+
+        val listener1 = firestore.collection("links")
+            .whereEqualTo("caregiverUid", uid)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    return@addSnapshotListener
-                }
+                if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
-                    val links = snapshot.toObjects(FamilyLink::class.java)
-                    val filtered = links.filter { it.caregiverUid == uid || it.patientUid == uid }
-                    trySend(filtered)
+                    caregiverLinks = snapshot.toObjects(FamilyLink::class.java)
+                    updateAndEmit()
                 }
             }
 
-        awaitClose { listener.remove() }
+        val listener2 = firestore.collection("links")
+            .whereEqualTo("patientUid", uid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                if (snapshot != null) {
+                    patientLinks = snapshot.toObjects(FamilyLink::class.java)
+                    updateAndEmit()
+                }
+            }
+
+        awaitClose {
+            listener1.remove()
+            listener2.remove()
+        }
     }
 
     override fun observeDoseEvents(patientUid: String, range: Long): Flow<List<DoseEvent>> = callbackFlow {

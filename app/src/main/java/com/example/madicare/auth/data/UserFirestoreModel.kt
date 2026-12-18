@@ -8,6 +8,7 @@ data class UserFirestoreModel(
     val name: String = "",
     val email: String = "",
     val phone: String = "",
+    val photoUrl: String? = null,
     val isAnonymous: Boolean = false,
     val providers: List<String> = emptyList(),
     val createdAt: Long = System.currentTimeMillis()

@@ -1,17 +1,21 @@
 package com.example.madicare.Navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -53,6 +57,51 @@ fun MainAppScreen() {
 
     val authViewModel: AuthViewModel = hiltViewModel()
     val currentUser by authViewModel.currentUser.collectAsState()
+    val isProfileChecked by authViewModel.isProfileChecked.collectAsState()
+    val profileError by authViewModel.profileError.collectAsState()
+
+    if (!isProfileChecked && currentUser != null && !currentUser!!.isAnonymous && !prefs.isProfileSetupDone && profileError == null) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = Color(0xFF0E5A38))
+        }
+        return
+    }
+
+    if (profileError != null) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(24.dp)
+            ) {
+                Text(
+                    text = "Connection Error",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    color = Color(0xFFDE3730)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = profileError ?: "Failed to fetch profile from cloud.",
+                    textAlign = TextAlign.Center,
+                    color = Color(0xFF757575)
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                Button(
+                    onClick = { authViewModel.retryProfileCheck() },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0E5A38))
+                ) {
+                    Text("Retry")
+                }
+            }
+        }
+        return
+    }
 
     val startDest = when {
         !prefs.isOnboardingDone -> Screen.Onboarding.route
@@ -192,7 +241,8 @@ fun MainAppScreen() {
                             }
                         },
                         onItemClick = { medicineId -> navController.navigate(Screen.MedicineDetails.createRoute(medicineId)) },
-                        onSettingClick = { navController.navigate(Screen.Settings.route) }
+                        onSettingClick = { navController.navigate(Screen.Settings.route) },
+                        onProfileClick = { navController.navigate(Screen.Profile.route) }
                     )
                 }
                 composable(Screen.Medicines.route) {
@@ -319,6 +369,11 @@ fun MainAppScreen() {
                         onBackClick = { navController.popBackStack() },
                         onUpgradeAccountClick = {
                             navController.navigate(Screen.Login.route)
+                        },
+                        onLogout = {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
                         }
                     )
                 }
